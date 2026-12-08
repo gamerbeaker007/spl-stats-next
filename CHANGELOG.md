@@ -9,6 +9,22 @@ Format: `## [vX.Y.Z] - YYYY-MM-DD` followed by categorized entries.
 
 ---
 
+## [v1.39.0] - 2026-12-08
+
+### Changed
+
+- Show the arcane glimmer on recent winner card images and use neutral borders.
+
+### Added
+
+- Add Reckoning draw mint history with foil supply and recent winners.
+
+### Fixed
+
+- Count only mints with an owner in Conclave Extra / Foundation Extra mint history, so unassigned Reckoning placeholder mints (e.g. Leeroy Longshot) no longer show as fully minted.
+
+---
+
 ## [v1.38.0] - 2026-11-25
 
 ### Added

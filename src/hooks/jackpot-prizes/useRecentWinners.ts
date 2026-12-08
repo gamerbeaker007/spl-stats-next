@@ -9,15 +9,21 @@ export function useRecentWinners(edition: number | undefined) {
     winners: RecentWinner[];
     edition: number | undefined;
     fetchedAt: string | null;
-  }>({ winners: [], edition: undefined, fetchedAt: null });
+    error: string | null;
+  }>({ winners: [], edition: undefined, fetchedAt: null, error: null });
 
   useEffect(() => {
     if (edition === undefined) return;
     getRecentWinnersAction(edition)
-      .then(({ data, fetchedAt }) => setResult({ winners: data, edition, fetchedAt }))
+      .then(({ data, fetchedAt }) => setResult({ winners: data, edition, fetchedAt, error: null }))
       .catch((error: unknown) => {
         console.error("Failed to fetch recent jackpot winners:", error);
-        setResult({ winners: [], edition, fetchedAt: null });
+        setResult({
+          winners: [],
+          edition,
+          fetchedAt: null,
+          error: "Failed to load recent winners.",
+        });
       });
   }, [edition]);
 
@@ -25,5 +31,6 @@ export function useRecentWinners(edition: number | undefined) {
   const loading = edition !== undefined && result.edition !== edition;
 
   const fetchedAt = edition === undefined || result.edition !== edition ? null : result.fetchedAt;
-  return { winners, loading, fetchedAt };
+  const error = result.edition === edition ? result.error : null;
+  return { winners, loading, fetchedAt, error };
 }

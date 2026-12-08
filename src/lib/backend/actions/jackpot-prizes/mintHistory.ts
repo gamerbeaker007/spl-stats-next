@@ -14,12 +14,16 @@ export async function getMintHistoryAction(
 export async function getRecentWinnersAction(
   edition: number = 14
 ): Promise<CachedData<RecentWinner[]>> {
-  const foilTypes = [2, 3, 4];
+  const foilTypes = edition === 24 ? [1, 2, 3, 4] : [2, 3, 4];
 
   // Cached per foil, so a failed foil is retried next time instead of cached as empty.
   const results = await Promise.allSettled(
     foilTypes.map((foil) => getCachedRecentPrizes(edition, foil))
   );
+
+  if (edition === 24 && results.some((result) => result.status === "rejected")) {
+    throw new Error("Failed to load all Reckoning recent prizes");
+  }
 
   const combined: RecentWinner[] = [];
   const fetchedAtValues: string[] = [];

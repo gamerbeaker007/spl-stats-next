@@ -57,6 +57,8 @@ export const SPL_API = {
   FRONTIER_DRAWS_COMPLETE: "/frontier_draws/complete",
   FRONTIER_DRAWS_ENTRIES_COMPLETED: "/frontier_draws/entries_completed",
   FRONTIER_DRAWS_AVAILABLE_PRIZES: "/frontier_draws/available_prizes",
+  RECKONING_DRAWS_PRIZE_OVERVIEW: "/reckoning_draws/prize_overview",
+  RECKONING_RECENT_PRIZES: "/cards/reckoning_recent_prizes",
 
   // JWT-authenticated (server only — never call from the browser)
   PLAYER_HISTORY: "/players/history",

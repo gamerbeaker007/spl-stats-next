@@ -5,6 +5,7 @@ import {
   edition_escalation_icon_url,
   edition_foundation_icon_url,
   edition_land_card_icon_url,
+  edition_reckoning_icon_url,
   edition_starlight_icon_url,
   frontier_icon_url,
   jackpot_icon_url,
@@ -35,6 +36,14 @@ export interface JackpotNavGroup {
 }
 
 export const mintHistoryItems: JackpotNavItem[] = [
+  {
+    label: "Reckoning Mint History",
+    shortLabel: "Reckoning",
+    href: `${JACKPOT_BASE}/reckoning-mint-history`,
+    icon: edition_reckoning_icon_url,
+    alt: "Reckoning",
+    description: "Reckoning draw card mint histories and recent winners.",
+  },
   {
     label: "CA Mint History",
     shortLabel: "Conclave Arcana",

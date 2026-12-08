@@ -1,11 +1,14 @@
 "use client";
 
 import { DataFreshness } from "@/components/jackpot-prizes/DataFreshness";
-import { RecentWinnersCarousel } from "@/components/jackpot-prizes/RecentWinnersCarousel";
+import {
+  RECENT_WINNER_CARD_WIDTH,
+  RecentWinnersCarousel,
+} from "@/components/jackpot-prizes/RecentWinnersCarousel";
 import { useRecentWinners } from "@/hooks/jackpot-prizes/useRecentWinners";
 import { RecentWinner } from "@/types/jackpot-prizes/shared";
 import { SplCardDetail } from "@/types/spl/cardDetails";
-import { Box, Divider, Skeleton, Stack, Typography } from "@mui/material";
+import { Alert, Box, Divider, Skeleton, Stack, Typography } from "@mui/material";
 import { useMemo } from "react";
 
 export interface RecentWinnersConfig {
@@ -20,7 +23,7 @@ interface EntryProps {
 }
 
 function SingleWinnersEntry({ config, cardDetails }: EntryProps) {
-  const { winners, loading, fetchedAt } = useRecentWinners(config.edition);
+  const { winners, loading, fetchedAt, error } = useRecentWinners(config.edition);
 
   const filtered: RecentWinner[] = useMemo(() => {
     if (config.tier === undefined) return winners;
@@ -40,9 +43,17 @@ function SingleWinnersEntry({ config, cardDetails }: EntryProps) {
       {loading ? (
         <Box sx={{ display: "flex", gap: "10px", py: 1, overflow: "hidden", maxWidth: "100%" }}>
           {Array.from({ length: 7 }).map((_, i) => (
-            <Skeleton key={i} variant="rounded" width={120} height={200} sx={{ flexShrink: 0 }} />
+            <Skeleton
+              key={i}
+              variant="rounded"
+              width={RECENT_WINNER_CARD_WIDTH}
+              height={200}
+              sx={{ flexShrink: 0 }}
+            />
           ))}
         </Box>
+      ) : error ? (
+        <Alert severity="error">{error}</Alert>
       ) : (
         <RecentWinnersCarousel winners={filtered} cardDetails={cardDetails} />
       )}
