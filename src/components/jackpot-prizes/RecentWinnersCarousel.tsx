@@ -19,6 +19,8 @@ const FOIL_COLOR: Record<number, string> = {
 };
 
 export const RECENT_WINNER_CARD_WIDTH = 160;
+/** Skeleton height of a winner card: 260/360 image + foil, name, player and date lines. */
+export const RECENT_WINNER_CARD_HEIGHT = 300;
 const CARD_GAP = 10;
 const VISIBLE_CARDS = 7;
 const SCROLL_STEP = RECENT_WINNER_CARD_WIDTH + CARD_GAP;

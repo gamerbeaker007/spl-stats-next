@@ -318,19 +318,31 @@ const MOCK_PLAYER_STATUS: PlayerStatusData = {
       },
       first_unclaimed_frontier_draw: null,
     },
-    ranked: {
+    reckoning: {
       current_ranked_draw: {
-        id: 42,
+        id: 1,
         end_date: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString(),
         total_entries: 32_100,
         player_entries: 8,
         player_has_pass: true,
       },
       first_unclaimed_ranked_draw: null,
-      remaining_pass_details: {
-        remaining_draws: 6,
-        player_pass_count: 1,
-      },
+      remaining_pass_details: [
+        {
+          player: "mock-player",
+          week: 1,
+          tier: 2,
+          prepay_tier_1: true,
+          prepay_tier_2: false,
+          prepay_tier_3: false,
+          tier_1: 0,
+          tier_2: 1,
+          tier_3: 0,
+          dec_escrow: 0,
+          credit_escrow: 0,
+        },
+      ],
+      first_unclaimed_longshot_draw: null,
     },
   },
   playerDetails: MOCK_PLAYER_DETAILS,
@@ -373,6 +385,38 @@ const MOCK_PLAYER_STATUS: PlayerStatusData = {
         rank: 2,
       },
     ],
+  },
+};
+
+if (!MOCK_PLAYER_STATUS.draws) {
+  throw new Error("Tier III Storybook scenario requires draw mock data.");
+}
+
+const MOCK_PLAYER_STATUS_TIER3_RECKONING: PlayerStatusData = {
+  ...MOCK_PLAYER_STATUS,
+  balances: MOCK_BALANCES.map((balance) =>
+    balance.token === "ECR" ? { ...balance, balance: 100 } : balance
+  ),
+  draws: {
+    ...MOCK_PLAYER_STATUS.draws,
+    reckoning: {
+      ...MOCK_PLAYER_STATUS.draws.reckoning,
+      remaining_pass_details: [
+        {
+          player: "mock-player",
+          week: 1,
+          tier: 3,
+          prepay_tier_1: true,
+          prepay_tier_2: false,
+          prepay_tier_3: false,
+          tier_1: 0,
+          tier_2: 0,
+          tier_3: 1,
+          dec_escrow: 0,
+          credit_escrow: 0,
+        },
+      ],
+    },
   },
 };
 
@@ -585,6 +629,57 @@ export const LoadAllState: Story = {
           onLoadAll={() => {}}
           currentSeasonId={128}
           player={MOCK_PLAYER_STATUS}
+          collectionData={MOCK_COLLECTION}
+          collectionLoading={false}
+          collectionError={null}
+          seasonRewards={MOCK_SEASON_REWARDS}
+          seasonRewardsLoading={false}
+          seasonRewardsError={null}
+          dailyProgress={MOCK_DAILY_PROGRESS}
+          dailyProgressLoading={false}
+          dailyProgressError={null}
+          dailyProgressAuthState={null}
+          landHarvest={MOCK_LAND_HARVEST}
+          landHarvestLoading={false}
+          landHarvestError={null}
+          landHarvestAuthState={null}
+          onReAuthenticated={async () => {}}
+        />
+      </Box>
+    );
+  },
+};
+
+/** Tier III Reckoning energy bar preview (blue 0-50 + purple 51-75). */
+export const ReckoningTier3EnergyBar: Story = {
+  name: "Reckoning Tier III Energy Bar",
+  args: Object.fromEntries(
+    Object.keys(getDefaultCategories()).map((id) => [id, id === "draws" || id === "rating"])
+  ) as StoryArgs,
+  render: (args) => {
+    const categories: MultiAccountDashboardCategories = Object.fromEntries(
+      Object.keys(getDefaultCategories()).map((id) => [
+        id,
+        (args as Record<string, boolean>)[id] ?? true,
+      ])
+    ) as MultiAccountDashboardCategories;
+
+    return (
+      <Box
+        border="1px solid"
+        sx={{ borderColor: "secondary.main" }}
+        borderRadius={2}
+        width={450}
+        p={2}
+      >
+        <PlayerCardContent
+          username="mock-player"
+          categories={categories}
+          loadAll={false}
+          loadingAll={false}
+          onLoadAll={() => {}}
+          currentSeasonId={128}
+          player={MOCK_PLAYER_STATUS_TIER3_RECKONING}
           collectionData={MOCK_COLLECTION}
           collectionLoading={false}
           collectionError={null}

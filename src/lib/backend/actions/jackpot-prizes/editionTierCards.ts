@@ -2,6 +2,7 @@
 
 import { getCachedMintHistory } from "@/lib/backend/cache/jackpot-cache";
 import { getCachedSplCardDetails } from "@/lib/backend/cache/spl-cache";
+import { countFoilMints } from "@/lib/shared/mint-counts";
 import { CardPrizeData, FoilStats } from "@/types/jackpot-prizes/shared";
 import { SplCardDetail } from "@/types/spl/cardDetails";
 import { cacheLife } from "next/cache";
@@ -45,10 +46,7 @@ export async function getEditionTierCards(
         results.forEach((result) => fetchedAtValues.push(result.fetchedAt));
         const foils: FoilStats[] = FOIL_TYPES.map((foil, j) => ({
           foil,
-          // SPL's total_minted also counts pre-created mints that no player owns yet
-          // (e.g. Reckoning draw placeholders), so only count mints with an owner.
-          minted: results[j].data.mints.filter((mint) => mint.mint_player).length,
-          total: results[j].data.total,
+          ...countFoilMints(results[j].data),
         }));
 
         return {

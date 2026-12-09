@@ -2,6 +2,7 @@
 
 import { DataFreshness } from "@/components/jackpot-prizes/DataFreshness";
 import {
+  RECENT_WINNER_CARD_HEIGHT,
   RECENT_WINNER_CARD_WIDTH,
   RecentWinnersCarousel,
 } from "@/components/jackpot-prizes/RecentWinnersCarousel";
@@ -47,7 +48,7 @@ function SingleWinnersEntry({ config, cardDetails }: EntryProps) {
               key={i}
               variant="rounded"
               width={RECENT_WINNER_CARD_WIDTH}
-              height={200}
+              height={RECENT_WINNER_CARD_HEIGHT}
               sx={{ flexShrink: 0 }}
             />
           ))}

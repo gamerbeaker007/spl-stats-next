@@ -6,6 +6,7 @@ import {
   RecentWinnersConfig,
 } from "@/components/jackpot-prizes/MultiRecentWinnersSection";
 import {
+  RECENT_WINNER_CARD_HEIGHT,
   RECENT_WINNER_CARD_WIDTH,
   RecentWinnersCarousel,
 } from "@/components/jackpot-prizes/RecentWinnersCarousel";
@@ -154,7 +155,7 @@ export default function ClientCardGrid({
                   key={i}
                   variant="rounded"
                   width={RECENT_WINNER_CARD_WIDTH}
-                  height={280}
+                  height={RECENT_WINNER_CARD_HEIGHT}
                   sx={{ flexShrink: 0 }}
                 />
               ))}

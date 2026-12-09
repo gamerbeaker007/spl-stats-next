@@ -1,5 +1,6 @@
 import ClientCardGrid from "@/components/jackpot-prizes/ClientCardGrid";
 import { getCardDetails } from "@/lib/backend/actions/jackpot-prizes/cardDetails";
+import { RECKONING_EDITION } from "@/lib/shared/edition-utils";
 import { getCachedReckoningDrawsOverview } from "@/lib/backend/cache/jackpot-cache";
 
 export default async function ReckoningMintHistory() {
@@ -15,7 +16,7 @@ export default async function ReckoningMintHistory() {
       cardDetails={cardDetails}
       title="Reckoning Mint History"
       subtitle="Cards available in Reckoning draws"
-      showRecentWinnersForEdition={24}
+      showRecentWinnersForEdition={RECKONING_EDITION}
       showGoldFoil
     />
   );

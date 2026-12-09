@@ -27,7 +27,9 @@ export interface CardStats {
 export interface MintHistoryItem {
   uid: string;
   mint: string;
-  mint_player: string;
+  /** null for an unminted slot (`FAKE_UID_*`), "" for an unassigned Reckoning draw mint. */
+  mint_player: string | null;
+  mint_tx?: string | null;
 }
 
 export interface MintHistoryResponse {

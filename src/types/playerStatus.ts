@@ -2,7 +2,7 @@ import type { SectionAuthState } from "@/lib/shared/authenticated-result";
 import { PlayerPoolBalances, SplBalance } from "@/types/spl/balances";
 import { SplBrawlDetails } from "@/types/spl/brawl";
 import { SplPlayerDetails } from "@/types/spl/details";
-import { SplFrontierDrawStatus, SplRankedDrawStatus } from "@/types/spl/draws";
+import { SplFrontierDrawStatus, SplReckoningDrawStatus } from "@/types/spl/draws";
 
 export interface PlayerStatusData {
   username: string;
@@ -19,7 +19,7 @@ export interface PlayerStatusData {
   tradeHubDecBalanceError?: string;
   draws?: {
     frontier: SplFrontierDrawStatus;
-    ranked: SplRankedDrawStatus;
+    reckoning: SplReckoningDrawStatus;
   };
   drawsError?: string;
   playerDetails?: SplPlayerDetails;

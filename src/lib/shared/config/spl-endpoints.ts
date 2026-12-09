@@ -45,7 +45,6 @@ export const SPL_API = {
   CA_GOLD_REWARDS: "/cards/ca_gold_rewards",
 
   // Ranked / frontier draws
-  RANKED_DRAWS_STATUS: "/ranked_draws/status",
   RANKED_DRAWS_PRIZE_OVERVIEW: "/ranked_draws/prize_overview",
   RANKED_DRAWS_RECENT_PRIZES: "/ranked_draws/recent_prizes",
   RANKED_DRAWS_COMPLETE: "/ranked_draws/complete",
@@ -57,6 +56,7 @@ export const SPL_API = {
   FRONTIER_DRAWS_COMPLETE: "/frontier_draws/complete",
   FRONTIER_DRAWS_ENTRIES_COMPLETED: "/frontier_draws/entries_completed",
   FRONTIER_DRAWS_AVAILABLE_PRIZES: "/frontier_draws/available_prizes",
+  RECKONING_DRAWS_STATUS: "/reckoning_draws/status",
   RECKONING_DRAWS_PRIZE_OVERVIEW: "/reckoning_draws/prize_overview",
   RECKONING_RECENT_PRIZES: "/cards/reckoning_recent_prizes",
 

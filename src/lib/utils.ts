@@ -19,7 +19,14 @@ export const largeNumberFormat = (balance: string | number) => {
   }).format(numValue);
 };
 
-export const calculateEnergy = (ecr: number, lastUpdatedTime: string): number => {
+/** Energy regenerates up to this cap; a balance above it (chests, potions, purchases) is kept. */
+export const ENERGY_REGEN_CAP = 50;
+
+export const calculateEnergy = (
+  ecr: number,
+  lastUpdatedTime: string,
+  regenCap: number = ENERGY_REGEN_CAP
+): number => {
   const lastUpdatedTimeDate = new Date(lastUpdatedTime);
   const msInOneHour = 60 * 60 * 1000;
   const hourlyRechargeRate = 1;
@@ -28,8 +35,8 @@ export const calculateEnergy = (ecr: number, lastUpdatedTime: string): number =>
   const regeneratedEnergy =
     ((currentTimeMs - lastUpdatedTimeMs) / msInOneHour) * hourlyRechargeRate;
   const ecrValue = typeof ecr === "string" ? Number.parseFloat(ecr) : ecr;
-  const energy = Math.floor(regeneratedEnergy + ecrValue);
-  return Math.min(energy, 50);
+  if (ecrValue >= regenCap) return Math.floor(ecrValue);
+  return Math.floor(Math.min(ecrValue + regeneratedEnergy, regenCap));
 };
 
 export const leagueNames = [

@@ -15,6 +15,7 @@ import {
   fetchReckoningDrawsPrizeOverview,
   fetchReckoningRecentPrizes,
 } from "@/lib/backend/api/spl/spl-api";
+import { RECKONING_EDITION } from "@/lib/shared/edition-utils";
 import { CACHE_TAGS } from "@/lib/backend/cache/cache-tags";
 import type { CachedData } from "@/types/jackpot-prizes/freshness";
 import { cacheLife, cacheTag } from "next/cache";
@@ -65,7 +66,7 @@ export async function getCachedRecentPrizes(edition: number, foil: number) {
   cacheLife(JACKPOT_CACHE_LIFE);
   cacheTag(CACHE_TAGS.splJackpot);
   const data =
-    edition === 24
+    edition === RECKONING_EDITION
       ? await fetchReckoningRecentPrizes(foil)
       : edition === 18
         ? await fetchRankedDrawsRecentPrizes(foil)
