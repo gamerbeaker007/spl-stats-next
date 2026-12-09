@@ -2,6 +2,7 @@
 
 import { getCachedMintHistory } from "@/lib/backend/cache/jackpot-cache";
 import { getCachedSplCardDetails } from "@/lib/backend/cache/spl-cache";
+import { countFoilMints } from "@/lib/shared/mint-counts";
 import { CardPrizeData, FoilStats } from "@/types/jackpot-prizes/shared";
 import { SplCardDetail } from "@/types/spl/cardDetails";
 import { cacheLife } from "next/cache";
@@ -45,8 +46,7 @@ export async function getEditionTierCards(
         results.forEach((result) => fetchedAtValues.push(result.fetchedAt));
         const foils: FoilStats[] = FOIL_TYPES.map((foil, j) => ({
           foil,
-          minted: results[j].data.total_minted,
-          total: results[j].data.total,
+          ...countFoilMints(results[j].data),
         }));
 
         return {

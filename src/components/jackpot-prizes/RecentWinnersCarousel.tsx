@@ -1,7 +1,8 @@
 "use client";
 
 import { getCardImageV2 } from "@/lib/shared/card-image-utils";
-import { getFoilLabel } from "@/lib/shared/card-utils";
+import { ARCANE_FOILS, getFoilLabel, toCardFoil } from "@/lib/shared/card-utils";
+import { ARCANE_GLIMMER_URL } from "@/lib/staticsIconUrls";
 import { RecentWinner } from "@/types/jackpot-prizes/shared";
 import { SplCardDetail } from "@/types/spl/cardDetails";
 import ArrowBackIosNewIcon from "@mui/icons-material/ArrowBackIosNew";
@@ -11,25 +12,69 @@ import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 
 const FOIL_COLOR: Record<number, string> = {
+  1: "#FFD700",
   2: "#FFD700",
-  3: "#1A1A2E",
+  3: "#5e5ea6",
   4: "#9C27B0",
 };
 
-const FOIL_BORDER: Record<number, string> = {
-  2: "2px solid #FFD700",
-  3: "2px solid #1A1A2E",
-  4: "2px solid #9C27B0",
-};
-
-const CARD_WIDTH = 120;
+export const RECENT_WINNER_CARD_WIDTH = 160;
+/** Skeleton height of a winner card: 260/360 image + foil, name, player and date lines. */
+export const RECENT_WINNER_CARD_HEIGHT = 300;
 const CARD_GAP = 10;
 const VISIBLE_CARDS = 7;
-const SCROLL_STEP = CARD_WIDTH + CARD_GAP;
+const SCROLL_STEP = RECENT_WINNER_CARD_WIDTH + CARD_GAP;
 
 interface Props {
   winners: RecentWinner[];
   cardDetails: SplCardDetail[];
+}
+
+function WinnerImage({
+  imageUrl,
+  cardName,
+  foil,
+}: {
+  imageUrl: string;
+  cardName: string;
+  foil: number;
+}) {
+  const [imageLoaded, setImageLoaded] = useState(false);
+
+  return (
+    <Box sx={{ position: "relative", width: "100%", aspectRatio: "260/360", mb: 1 }}>
+      <Image
+        src={imageUrl}
+        alt={cardName}
+        fill
+        sizes={`${RECENT_WINNER_CARD_WIDTH}px`}
+        style={{ objectFit: "contain", pointerEvents: "none" }}
+        draggable={false}
+        onLoad={() => setImageLoaded(true)}
+      />
+      {imageLoaded && ARCANE_FOILS.has(toCardFoil(foil)) && (
+        <Box
+          sx={{
+            position: "absolute",
+            inset: 0,
+            pointerEvents: "none",
+            "@media (prefers-reduced-motion: reduce)": { display: "none" },
+          }}
+        >
+          <Image
+            src={ARCANE_GLIMMER_URL}
+            alt=""
+            aria-hidden
+            fill
+            sizes={`${RECENT_WINNER_CARD_WIDTH}px`}
+            unoptimized
+            style={{ objectFit: "contain" }}
+            draggable={false}
+          />
+        </Box>
+      )}
+    </Box>
+  );
 }
 
 export function RecentWinnersCarousel({ winners, cardDetails }: Props) {
@@ -134,43 +179,34 @@ export function RecentWinnersCarousel({ winners, cardDetails }: Props) {
               <Card
                 key={`${winner.uid}-${i}`}
                 sx={{
-                  minWidth: CARD_WIDTH,
-                  maxWidth: CARD_WIDTH,
+                  minWidth: RECENT_WINNER_CARD_WIDTH,
+                  maxWidth: RECENT_WINNER_CARD_WIDTH,
                   flexShrink: 0,
-                  border: FOIL_BORDER[winner.foil] ?? "1px solid #333",
+                  border: 1,
+                  borderColor: "divider",
                   bgcolor: "background.paper",
                 }}
               >
                 <CardContent sx={{ p: 1.5, "&:last-child": { pb: 1.5 } }}>
                   {/* Card image */}
-                  <Box
-                    sx={{
-                      position: "relative",
-                      width: "100%",
-                      aspectRatio: "260/360",
-                      mb: 1,
-                    }}
-                  >
-                    {imageUrl ? (
-                      <Image
-                        src={imageUrl}
-                        alt={cardName || `Card ${winner.card_detail_id}`}
-                        fill
-                        sizes={`${CARD_WIDTH}px`}
-                        style={{ objectFit: "contain", pointerEvents: "none" }}
-                        draggable={false}
-                      />
-                    ) : (
-                      <Box
-                        sx={{
-                          width: "100%",
-                          height: "100%",
-                          bgcolor: "action.disabledBackground",
-                          borderRadius: 1,
-                        }}
-                      />
-                    )}
-                  </Box>
+                  {imageUrl ? (
+                    <WinnerImage
+                      key={imageUrl}
+                      imageUrl={imageUrl}
+                      cardName={cardName}
+                      foil={winner.foil}
+                    />
+                  ) : (
+                    <Box
+                      sx={{
+                        width: "100%",
+                        aspectRatio: "260/360",
+                        mb: 1,
+                        bgcolor: "action.disabledBackground",
+                        borderRadius: 1,
+                      }}
+                    />
+                  )}
 
                   {/* Foil badge */}
                   <Typography

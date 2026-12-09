@@ -448,6 +448,34 @@ export async function fetchFrontierDrawsPrizeOverview(): Promise<RankedDrawsPriz
   }
 }
 
+export async function fetchReckoningDrawsPrizeOverview(): Promise<RankedDrawsPrizeCard[]> {
+  try {
+    const { data } = await splBaseClient.get(SPL_API.RECKONING_DRAWS_PRIZE_OVERVIEW);
+    if (!Array.isArray(data)) {
+      throw new Error("Invalid response from Splinterlands API: expected array");
+    }
+    return data as RankedDrawsPrizeCard[];
+  } catch (error) {
+    console.error("Failed to fetch Reckoning prize overview:", error);
+    throw error;
+  }
+}
+
+export async function fetchReckoningRecentPrizes(foil: number): Promise<MintHistoryByDateItem[]> {
+  try {
+    const { data } = await splBaseClient.get(SPL_API.RECKONING_RECENT_PRIZES, {
+      params: { foil },
+    });
+    if (!data || !Array.isArray(data.mints)) {
+      throw new Error("Invalid response from Splinterlands API: expected mints array");
+    }
+    return data.mints as MintHistoryByDateItem[];
+  } catch (error) {
+    console.error(`Failed to fetch Reckoning recent prizes for foil ${foil}:`, error);
+    throw error;
+  }
+}
+
 /**
  * Fetch recent prizes from ranked draws
  */

@@ -9,6 +9,28 @@ Format: `## [vX.Y.Z] - YYYY-MM-DD` followed by categorized entries.
 
 ---
 
+## [v1.39.0] - 2026-12-08
+
+### Added
+
+- Added Reckoning draw mint history, including foil supply and recent winners.
+- Added a Storybook scenario for Tier III Reckoning energy to preview the segmented energy bar independently of the live environment.
+
+### Changed
+
+- Recent winner card images now feature the arcane glimmer effect and neutral borders.
+- Replaced the ended Ranked reward draw on the Dashboard with the Reckoning draw (`/reckoning_draws/status`), displaying:
+  - The active Fortune Pass tier for the current week.
+  - Remaining weeks per tier, including prepaid, purchased, and upgraded weeks (e.g. Tier I 50/52 · Tier II 2/52).
+  - Unclaimed Longshot draws.
+- Updated the Dashboard Ranked energy bar to visually distinguish base energy (0–50, blue) from Tier III Reckoning bonus energy (51–75, purple), including over-cap values such as `100 / 75`.
+
+### Fixed
+
+- Fixed Dashboard energy balances being incorrectly capped at 50. Energy gained through chests, potions, or purchases is now displayed in full (e.g. `100 / 50`). Natural regeneration remains capped at 50, or 75 for Ranked when a Tier III Reckoning pass is active that week. The regeneration cap is explained in a tooltip.
+- Fixed inflated mint counts in Conclave Rewards and Frontier Extra mint history by excluding unclaimed Reckoning draw mints. Cards such as Leeroy Longshot are no longer incorrectly displayed as fully minted.
+
+---
 ## [v1.38.0] - 2026-11-25
 
 ### Added

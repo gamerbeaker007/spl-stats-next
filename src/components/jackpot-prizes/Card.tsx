@@ -13,12 +13,13 @@ interface Props {
   card: SplCardDetail;
   onFoilClick: (foil: number) => void;
   selectedFoil?: number | null;
+  showGoldFoil?: boolean;
 }
 
 const DEFAULT_FOIL_TYPES = [3, 2, 4];
 const ALL_FOIL_TYPES = [0, 1, 2, 3, 4];
 
-function Card({ prizeData, card, onFoilClick, selectedFoil }: Props) {
+function Card({ prizeData, card, onFoilClick, selectedFoil, showGoldFoil = false }: Props) {
   const editions = card.editions.split(",").map((e) => e.trim());
   const isArchmageYabanius = card.name === "Archmage Yabanius";
   const isConclaveArcanaRewardEdition = editions.includes("18");
@@ -28,8 +29,8 @@ function Card({ prizeData, card, onFoilClick, selectedFoil }: Props) {
   const isStarlight = editions.includes("22");
 
   const foilTypes = useMemo(
-    () => (isArchmageYabanius ? ALL_FOIL_TYPES : DEFAULT_FOIL_TYPES),
-    [isArchmageYabanius]
+    () => (isArchmageYabanius ? ALL_FOIL_TYPES : showGoldFoil ? [1, 3, 2, 4] : DEFAULT_FOIL_TYPES),
+    [isArchmageYabanius, showGoldFoil]
   );
 
   const imageUrl = getCardImageV2(card.name || "Unknown", 0, isLandCard);
@@ -107,7 +108,8 @@ function Card({ prizeData, card, onFoilClick, selectedFoil }: Props) {
                   isFrontierDraws ||
                   isEdition17Extra ||
                   isLandCard ||
-                  isStarlight;
+                  isStarlight ||
+                  showGoldFoil;
                 const displayText = hasData
                   ? showFullStats
                     ? `${minted} / ${total}`
@@ -153,10 +155,11 @@ function Card({ prizeData, card, onFoilClick, selectedFoil }: Props) {
               })}
             </Box>
             <Typography variant="body2" sx={{ mb: 0.5 }}>
-              Total {isArchmageYabanius ? "" : "(GFA/BFA)"} Minted: {prizeData.total_minted}
+              Total {isArchmageYabanius || showGoldFoil ? "" : "(GFA/BFA)"} Minted:{" "}
+              {prizeData.total_minted}
             </Typography>
             <Typography variant="body2">
-              Total {isArchmageYabanius ? "" : "(GFA/BFA)"}: {prizeData.total}
+              Total {isArchmageYabanius || showGoldFoil ? "" : "(GFA/BFA)"}: {prizeData.total}
             </Typography>
           </Box>
         </Box>

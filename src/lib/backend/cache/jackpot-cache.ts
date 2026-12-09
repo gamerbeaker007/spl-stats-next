@@ -12,7 +12,10 @@ import {
   fetchPackJackpotOverview,
   fetchRankedDrawsPrizeOverview,
   fetchRankedDrawsRecentPrizes,
+  fetchReckoningDrawsPrizeOverview,
+  fetchReckoningRecentPrizes,
 } from "@/lib/backend/api/spl/spl-api";
+import { RECKONING_EDITION } from "@/lib/shared/edition-utils";
 import { CACHE_TAGS } from "@/lib/backend/cache/cache-tags";
 import type { CachedData } from "@/types/jackpot-prizes/freshness";
 import { cacheLife, cacheTag } from "next/cache";
@@ -49,17 +52,27 @@ export async function getCachedFrontierDrawsOverview() {
   return { data, fetchedAt: new Date().toISOString() } satisfies CachedData<typeof data>;
 }
 
-/** Recent prizes for one foil: ranked draws (18), frontier draws (15) or mint history by date. */
+export async function getCachedReckoningDrawsOverview() {
+  "use cache";
+  cacheLife(JACKPOT_CACHE_LIFE);
+  cacheTag(CACHE_TAGS.splJackpot);
+  const data = await fetchReckoningDrawsPrizeOverview();
+  return { data, fetchedAt: new Date().toISOString() } satisfies CachedData<typeof data>;
+}
+
+/** Recent prizes for one foil, selected by edition. */
 export async function getCachedRecentPrizes(edition: number, foil: number) {
   "use cache";
   cacheLife(JACKPOT_CACHE_LIFE);
   cacheTag(CACHE_TAGS.splJackpot);
   const data =
-    edition === 18
-      ? await fetchRankedDrawsRecentPrizes(foil)
-      : edition === 15
-        ? await fetchFrontierDrawsRecentPrizes(foil)
-        : await fetchMintHistoryByDate(foil, edition);
+    edition === RECKONING_EDITION
+      ? await fetchReckoningRecentPrizes(foil)
+      : edition === 18
+        ? await fetchRankedDrawsRecentPrizes(foil)
+        : edition === 15
+          ? await fetchFrontierDrawsRecentPrizes(foil)
+          : await fetchMintHistoryByDate(foil, edition);
   return { data, fetchedAt: new Date().toISOString() } satisfies CachedData<typeof data>;
 }
 

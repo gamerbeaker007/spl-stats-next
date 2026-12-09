@@ -5,13 +5,18 @@ import {
   MultiRecentWinnersSection,
   RecentWinnersConfig,
 } from "@/components/jackpot-prizes/MultiRecentWinnersSection";
-import { RecentWinnersCarousel } from "@/components/jackpot-prizes/RecentWinnersCarousel";
+import {
+  RECENT_WINNER_CARD_HEIGHT,
+  RECENT_WINNER_CARD_WIDTH,
+  RecentWinnersCarousel,
+} from "@/components/jackpot-prizes/RecentWinnersCarousel";
 import { APP_BAR_HEIGHT } from "@/components/top-bar/TopBar";
 import { useRecentWinners } from "@/hooks/jackpot-prizes/useRecentWinners";
 import { CardPrizeData } from "@/types/jackpot-prizes/shared";
 import { SplCardDetail } from "@/types/spl/cardDetails";
 import {
   Box,
+  Alert,
   Container,
   Divider,
   Skeleton,
@@ -33,6 +38,7 @@ interface Props {
   showRecentWinnersForEdition?: number;
   recentWinnersConfigs?: RecentWinnersConfig[];
   fetchedAt?: string;
+  showGoldFoil?: boolean;
 }
 
 const JACKPOT_NAV_HEIGHT = 48;
@@ -48,6 +54,7 @@ export default function ClientCardGrid({
   showRecentWinnersForEdition,
   recentWinnersConfigs,
   fetchedAt,
+  showGoldFoil = false,
 }: Props) {
   const [selectedRarities, setSelectedRarities] = useState<number[]>([]);
   const [paneSelection, setPaneSelection] = useState<PaneSelection | null>(null);
@@ -105,6 +112,7 @@ export default function ClientCardGrid({
     winners,
     loading: winnersLoading,
     fetchedAt: winnersFetchedAt,
+    error: winnersError,
   } = useRecentWinners(recentWinnersConfigs ? undefined : showRecentWinnersForEdition);
 
   return (
@@ -146,12 +154,14 @@ export default function ClientCardGrid({
                 <Skeleton
                   key={i}
                   variant="rounded"
-                  width={120}
-                  height={200}
+                  width={RECENT_WINNER_CARD_WIDTH}
+                  height={RECENT_WINNER_CARD_HEIGHT}
                   sx={{ flexShrink: 0 }}
                 />
               ))}
             </Box>
+          ) : winnersError ? (
+            <Alert severity="error">{winnersError}</Alert>
           ) : (
             <RecentWinnersCarousel winners={winners} cardDetails={cardDetails} />
           )}
@@ -205,6 +215,7 @@ export default function ClientCardGrid({
                 card={card}
                 onFoilClick={(foil) => handleFoilClick(card, prize, foil)}
                 selectedFoil={isCardSelected ? paneSelection?.foil : null}
+                showGoldFoil={showGoldFoil}
               />
             ) : null;
           })}

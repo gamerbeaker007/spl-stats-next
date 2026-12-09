@@ -39,6 +39,9 @@ import {
   edition_verico_icon_url,
 } from "@/lib/staticsIconUrls";
 
+/** Reckoning draw edition (cards, prize overview and recent prizes). */
+export const RECKONING_EDITION = 24;
+
 // ---------------------------------------------------------------------------
 // Canonical edition definitions
 // ---------------------------------------------------------------------------
@@ -256,7 +259,7 @@ export const EDITION_DEFS: readonly EditionDef[] = [
     iconUrl: edition_land_card_icon_url,
   },
   {
-    id: 24,
+    id: RECKONING_EDITION,
     label: "Reckoning",
     urlName: "reckoning",
     setName: "conclave",

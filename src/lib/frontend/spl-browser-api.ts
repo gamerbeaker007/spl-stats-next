@@ -38,7 +38,7 @@ import type {
 import type { SplBalance } from "@/types/spl/balances";
 import type { SplCardCollection } from "@/types/spl/card";
 import type { SplPlayerDetails } from "@/types/spl/details";
-import type { SplFrontierDrawStatus, SplRankedDrawStatus } from "@/types/spl/draws";
+import type { SplFrontierDrawStatus, SplReckoningDrawStatus } from "@/types/spl/draws";
 import type { SplInventoryItem, SplSkin } from "@/types/spl/jackpot";
 import type { SplCardListingPriceEntry } from "@/types/spl/market";
 import type { SPLSeasonRewards } from "@/types/spl/seasonRewards";
@@ -210,18 +210,18 @@ export async function fetchPlayerDetails(username: string): Promise<SplPlayerDet
   return data as SplPlayerDetails;
 }
 
-/** Ranked + frontier draw status. */
+/** Reckoning (ranked) + frontier draw status. */
 export async function fetchPlayerDraws(
   username: string
-): Promise<{ ranked: SplRankedDrawStatus; frontier: SplFrontierDrawStatus }> {
+): Promise<{ reckoning: SplReckoningDrawStatus; frontier: SplFrontierDrawStatus }> {
   const params = { username: username.trim().toLowerCase() };
-  const [ranked, frontier] = await Promise.all([
-    apiGet(SPL_API.RANKED_DRAWS_STATUS, params),
+  const [reckoning, frontier] = await Promise.all([
+    apiGet(SPL_API.RECKONING_DRAWS_STATUS, params),
     apiGet(SPL_API.FRONTIER_DRAWS_STATUS, params),
   ]);
-  if (!ranked || !frontier) throw new Error("Invalid draws response");
+  if (!reckoning || !frontier) throw new Error("Invalid draws response");
   return {
-    ranked: ranked as SplRankedDrawStatus,
+    reckoning: reckoning as SplReckoningDrawStatus,
     frontier: frontier as SplFrontierDrawStatus,
   };
 }

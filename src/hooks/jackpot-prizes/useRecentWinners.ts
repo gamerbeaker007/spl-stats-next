@@ -1,29 +1,23 @@
 "use client";
 
+import { useAsyncData } from "@/hooks/useAsyncData";
 import { getRecentWinnersAction } from "@/lib/backend/actions/jackpot-prizes/mintHistory";
-import { useEffect, useState } from "react";
 import { RecentWinner } from "@/types/jackpot-prizes/shared";
 
+const NO_WINNERS: RecentWinner[] = [];
+
 export function useRecentWinners(edition: number | undefined) {
-  const [result, setResult] = useState<{
-    winners: RecentWinner[];
-    edition: number | undefined;
-    fetchedAt: string | null;
-  }>({ winners: [], edition: undefined, fetchedAt: null });
+  const { data, loading, error } = useAsyncData(
+    edition === undefined ? null : `recent-winners:${edition}`,
+    () => getRecentWinnersAction(edition!),
+    { keepPreviousData: false }
+  );
 
-  useEffect(() => {
-    if (edition === undefined) return;
-    getRecentWinnersAction(edition)
-      .then(({ data, fetchedAt }) => setResult({ winners: data, edition, fetchedAt }))
-      .catch((error: unknown) => {
-        console.error("Failed to fetch recent jackpot winners:", error);
-        setResult({ winners: [], edition, fetchedAt: null });
-      });
-  }, [edition]);
-
-  const winners = edition === undefined || result.edition !== edition ? [] : result.winners;
-  const loading = edition !== undefined && result.edition !== edition;
-
-  const fetchedAt = edition === undefined || result.edition !== edition ? null : result.fetchedAt;
-  return { winners, loading, fetchedAt };
+  return {
+    winners: data?.data ?? NO_WINNERS,
+    loading,
+    fetchedAt: data?.fetchedAt ?? null,
+    // Server action errors are masked in production, so show a fixed message.
+    error: error ? "Failed to load recent winners." : null,
+  };
 }

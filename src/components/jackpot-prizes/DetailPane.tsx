@@ -10,6 +10,7 @@ import { CardPrizeData, MintHistoryItem } from "@/types/jackpot-prizes/shared";
 import { SplCardDetail } from "@/types/spl/cardDetails";
 import { ArrowBack, Close, Info } from "@mui/icons-material";
 import {
+  Alert,
   Box,
   Chip,
   CircularProgress,
@@ -40,7 +41,7 @@ type PaneView = "mints" | "history";
 
 export default function DetailPane({ selection, onClose }: Props) {
   const { card, foil } = selection ?? {};
-  const { getMintData, getMintDataFetchedAt, fetchMintData } = useMintData();
+  const { getMintData, getMintDataFetchedAt, fetchMintData, getError } = useMintData();
   const {
     cardHistory,
     loading: historyLoading,
@@ -79,7 +80,8 @@ export default function DetailPane({ selection, onClose }: Props) {
 
   const mintInfo = card && foil !== undefined ? getMintData(card.id, foil) : null;
   const mintFetchedAt = card && foil !== undefined ? getMintDataFetchedAt(card.id, foil) : null;
-  const isLoadingMints = !mintInfo;
+  const mintError = card && foil !== undefined ? getError(card.id, foil) : null;
+  const isLoadingMints = !mintInfo && !mintError;
 
   const cardPrice = card && foil !== undefined ? getPriceForCard(card.id, foil) : null;
   const topBid = card && foil !== undefined ? getTopBidForCard(card.id, foil) : null;
@@ -294,6 +296,8 @@ export default function DetailPane({ selection, onClose }: Props) {
                 <Box display="flex" justifyContent="center" alignItems="center" minHeight="200px">
                   <CircularProgress />
                 </Box>
+              ) : mintError ? (
+                <Alert severity="error">Failed to load mint history: {mintError}</Alert>
               ) : (
                 <Box>
                   {mintInfo?.mints.map((mint: MintHistoryItem, idx: number) => (
@@ -396,6 +400,8 @@ export default function DetailPane({ selection, onClose }: Props) {
                   <Box display="flex" justifyContent="center" alignItems="center" minHeight="200px">
                     <CircularProgress />
                   </Box>
+                ) : mintError ? (
+                  <Alert severity="error">Failed to load mint history: {mintError}</Alert>
                 ) : (
                   <Box>
                     {mintInfo?.mints.map((mint: MintHistoryItem, idx: number) => (

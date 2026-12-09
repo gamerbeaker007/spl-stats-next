@@ -174,7 +174,7 @@ export function PlayerCardContent({
           <PlayerDraws
             balances={player.balances}
             frontier={player.draws.frontier}
-            ranked={player.draws.ranked}
+            reckoning={player.draws.reckoning}
             playerDetails={player.playerDetails}
           />
         </Box>
