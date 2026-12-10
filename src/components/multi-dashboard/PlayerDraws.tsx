@@ -138,7 +138,7 @@ export default function PlayerDraws({ balances, frontier, reckoning, playerDetai
       (playerDetails?.season_details?.modern?.battles ?? 0)) > 0;
 
   return (
-    <Box mb={2} width={"100%"} minHeight={175}>
+    <Box mb={2} width={"100%"} minHeight={220}>
       <Typography variant="h6">Battle Modes</Typography>
       <Box sx={{ display: "flex", flexDirection: "row", gap: 2, width: "100%" }}>
         {frontier && hasFrontierMatches && (

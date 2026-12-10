@@ -180,17 +180,6 @@ export function PlayerCardContent({
         </Box>
       )}
 
-      {categories.brawl && (
-        <Box width="100%">
-          <GuildInfo
-            username={username}
-            playerDetails={player?.playerDetails}
-            brawlDetails={player?.brawlDetails}
-            brawlAuthState={player?.brawlAuthState}
-          />
-        </Box>
-      )}
-
       {categories.daily && (
         <Box width="100%">
           <PlayerDailies
@@ -201,6 +190,17 @@ export function PlayerCardContent({
             dailyProgressLoading={dailyProgressLoading}
             dailyProgressError={dailyProgressError}
             dailyProgressAuthState={dailyProgressAuthState}
+          />
+        </Box>
+      )}
+
+      {categories.brawl && (
+        <Box width="100%">
+          <GuildInfo
+            username={username}
+            playerDetails={player?.playerDetails}
+            brawlDetails={player?.brawlDetails}
+            brawlAuthState={player?.brawlAuthState}
           />
         </Box>
       )}

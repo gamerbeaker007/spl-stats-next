@@ -9,6 +9,15 @@ Format: `## [vX.Y.Z] - YYYY-MM-DD` followed by categorized entries.
 
 ---
 
+## [v1.39.1] - 2026-12-10
+
+### Changed
+
+- switch daily and brawl status on multi account dashboard
+
+---
+
+
 ## [v1.39.0] - 2026-12-08
 
 ### Added
