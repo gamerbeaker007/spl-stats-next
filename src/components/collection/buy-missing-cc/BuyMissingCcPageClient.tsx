@@ -20,6 +20,8 @@ import {
   getCardMaxLevel,
   getCombinableLevels,
   getCombineRatesForCard,
+  isCombineReflected,
+  type ConfirmedCombine,
 } from "@/lib/shared/buy-missing-cc";
 import { matchesCardFilter, type FilterableCard } from "@/lib/shared/card-filter-utils";
 import { toCardFoil } from "@/lib/shared/card-utils";
@@ -116,6 +118,7 @@ export default function BuyMissingCcPageClient() {
   const [highestLevelOnly, setHighestLevelOnly] = useState(true);
   const [dialogRow, setDialogRow] = useState<DisplayRow | null>(null);
   const [combineDialogRow, setCombineDialogRow] = useState<DisplayRow | null>(null);
+  const [confirmedCombines, setConfirmedCombines] = useState<Record<string, ConfirmedCombine>>({});
   const [showUpgradeableOnly, setShowUpgradeableOnly] = useState(false);
 
   function handleSelectedBracketChange(next: League | "") {
@@ -250,7 +253,9 @@ export default function BuyMissingCcPageClient() {
 
         setRows(nextRows);
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Failed to load Buy Missing CC data");
+        if (active) {
+          setError(err instanceof Error ? err.message : "Failed to load Buy Missing CC data");
+        }
       } finally {
         if (active) setLoading(false);
       }
@@ -288,6 +293,28 @@ export default function BuyMissingCcPageClient() {
       };
     });
   }, [rows, selectedAccount]);
+
+  const currentCombineRow = combineDialogRow
+    ? (displayRows.find(
+        (row) =>
+          row.cardDetailId === combineDialogRow.cardDetailId &&
+          row.edition === combineDialogRow.edition &&
+          row.foil === combineDialogRow.foil
+      ) ?? combineDialogRow)
+    : null;
+  const combineKey = currentCombineRow
+    ? `${selectedAccount.toLowerCase()}:${currentCombineRow.cardDetailId}-${currentCombineRow.edition}-${currentCombineRow.foil}`
+    : "";
+  const confirmedCombine = confirmedCombines[combineKey];
+  const awaitingCombineRefresh =
+    !!currentCombineRow &&
+    !!confirmedCombine &&
+    !isCombineReflected(
+      (currentCombineRow.allCards ?? []).filter(
+        (card) => card.edition === currentCombineRow.edition && card.foil === currentCombineRow.foil
+      ),
+      confirmedCombine
+    );
 
   const displayRowsWithCrossFoilProgress = useMemo<DisplayRow[]>(() => {
     if (!combineFoils) {
@@ -668,30 +695,30 @@ export default function BuyMissingCcPageClient() {
         />
       )}
 
-      {combineDialogRow && settings && selectedAccount && (
+      {currentCombineRow && settings && selectedAccount && (
         <CombineCardsDialog
-          open={Boolean(combineDialogRow)}
+          open
           account={selectedAccount}
-          card={combineDialogRow}
+          card={currentCombineRow}
           combineRates={
             getCombineRatesForCard(
               settings,
-              combineDialogRow.edition,
-              combineDialogRow.foil,
-              combineDialogRow.rarity,
-              combineDialogRow.tier
+              currentCombineRow.edition,
+              currentCombineRow.foil,
+              currentCombineRow.rarity,
+              currentCombineRow.tier
             ) ?? undefined
           }
           topOffsetPx={isMobile ? undefined : APP_BAR_HEIGHT + COLLECTION_STICKY_BAR_HEIGHT}
           onClose={() => setCombineDialogRow(null)}
-          onSuccess={async () => {
-            // Bust the cached collection BEFORE bumping the refresh version,
-            // otherwise the reload re-reads the same pre-combine `"use cache"`
-            // snapshot and the combine status recomputes to the identical state.
-            await revalidateTagsAction([{ type: "collection", usernames: [selectedAccount] }]);
-            // Bump the shared refresh version so the collection reloads (the load
-            // effect depends on collectionRefreshVersion).
+          awaitingRefresh={awaitingCombineRefresh}
+          refreshError={awaitingCombineRefresh ? error : null}
+          onConfirmed={(combine) => {
+            setConfirmedCombines((previous) => ({ ...previous, [combineKey]: combine }));
+          }}
+          onRefresh={async () => {
             notifyCollectionRefresh();
+            await revalidateTagsAction([{ type: "collection", usernames: [selectedAccount] }]);
           }}
         />
       )}

@@ -9,6 +9,14 @@ Format: `## [vX.Y.Z] - YYYY-MM-DD` followed by categorized entries.
 
 ---
 
+## [v1.39.2] - 2026-12-13
+
+### Fixed
+
+- Refresh the combine dialog after successful upgrades and prevent repeat combines while collection data is stale.
+
+---
+
 ## [v1.39.1] - 2026-12-10
 
 ### Changed

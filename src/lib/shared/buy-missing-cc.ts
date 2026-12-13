@@ -436,6 +436,20 @@ export type CombineCardState = Pick<
   "uid" | "level" | "bcx" | "onWagon" | "onLand" | "inSet" | "listed" | "delegatedTo"
 >;
 
+export type ConfirmedCombine = { cardUids: string[]; totalBcx: number; targetLevel: number };
+
+export function isCombineReflected(
+  cards: Pick<CombineCardState, "uid" | "bcx" | "level">[],
+  combine: ConfirmedCombine
+): boolean {
+  const combinedCards = cards.filter((card) => combine.cardUids.includes(card.uid));
+  return (
+    combinedCards.length === 1 &&
+    combinedCards[0].bcx >= combine.totalBcx &&
+    combinedCards[0].level >= combine.targetLevel
+  );
+}
+
 export interface AccountCardContext {
   accountState: { highestLevel: number; highestCc: number; totalCc: number };
   combineCards: CombineCardState[];

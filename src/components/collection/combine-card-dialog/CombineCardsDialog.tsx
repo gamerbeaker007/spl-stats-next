@@ -14,10 +14,12 @@ import {
   getCombineTooltipText,
   getNewAbilitiesAtLevel,
   selectCardsToCombine,
+  type ConfirmedCombine,
 } from "@/lib/shared/buy-missing-cc";
 import { getCardImageByLevel } from "@/lib/shared/card-image-utils";
 import { largeNumberFormat } from "@/lib/utils";
 import {
+  Alert,
   Box,
   Button,
   Chip,
@@ -40,7 +42,10 @@ interface CombineCardsDialogProps {
   card: DisplayRow;
   combineRates?: number[];
   onClose: () => void;
-  onSuccess?: () => void | Promise<void>;
+  onConfirmed: (combine: ConfirmedCombine) => void;
+  onRefresh: () => Promise<void>;
+  awaitingRefresh: boolean;
+  refreshError: string | null;
   topOffsetPx?: number;
 }
 
@@ -67,7 +72,10 @@ export default function CombineCardsDialog({
   card,
   combineRates,
   onClose,
-  onSuccess,
+  onConfirmed,
+  onRefresh,
+  awaitingRefresh,
+  refreshError,
   topOffsetPx = 0,
 }: Readonly<CombineCardsDialogProps>) {
   const currentLevel = card.highestOwnedLevel;
@@ -109,8 +117,11 @@ export default function CombineCardsDialog({
 
   // Auto-select the max reachable level on mount
   const initialSelectedLevel =
-    combinableLevels.length > 0 ? combinableLevels[combinableLevels.length - 1] : currentLevel + 1;
-  const [selectedLevel, setSelectedLevel] = useState<number>(initialSelectedLevel);
+    combinableLevels.length > 0 ? combinableLevels[combinableLevels.length - 1] : currentLevel;
+  const [requestedLevel, setSelectedLevel] = useState<number>(initialSelectedLevel);
+  const selectedLevel = combinableLevels.includes(requestedLevel)
+    ? requestedLevel
+    : initialSelectedLevel;
 
   // Exact card copies to burn to reach the selected level (null when unreachable).
   const combinePlan = combineRates
@@ -184,7 +195,7 @@ export default function CombineCardsDialog({
 
   const handleCombine = async () => {
     const isProcessing = txProgress?.status === "processing";
-    if (isProcessing) return;
+    if (isProcessing || awaitingRefresh) return;
 
     // Validate selection
     if (!combinableLevels.includes(selectedLevel)) {
@@ -213,22 +224,23 @@ export default function CombineCardsDialog({
 
       const [confirmation] = await waitForTransactions([txId]);
       if (confirmation?.status.success) {
-        setTxProgress({ status: "verified", txId });
+        onConfirmed({ ...combinePlan, targetLevel: selectedLevel });
+        try {
+          await onRefresh();
+          setTxProgress({ status: "verified", txId });
+        } catch (err) {
+          setTxProgress({
+            status: "verified",
+            txId,
+            message: `Collection refresh failed: ${extractErrorMessage(err, "Unknown error")}. Try refreshing again.`,
+          });
+        }
       } else {
         setTxProgress({
           status: "error",
           txId,
           error: confirmation?.status.message ?? "Transaction was not verified.",
         });
-      }
-
-      // Call onSuccess callback if provided (to refresh data)
-      if (onSuccess) {
-        try {
-          await onSuccess();
-        } catch (err) {
-          console.error("Failed to refresh data after combine:", err);
-        }
       }
     } catch (err) {
       const message = extractErrorMessage(err, "Failed to combine cards");
@@ -244,6 +256,20 @@ export default function CombineCardsDialog({
   };
 
   const isProcessing = txProgress?.status === "processing";
+
+  const handleRefresh = async () => {
+    setTxProgress((previous) => ({ status: "processing", txId: previous?.txId }));
+    try {
+      await onRefresh();
+      setTxProgress((previous) => ({ status: "verified", txId: previous?.txId }));
+    } catch (err) {
+      setTxProgress((previous) => ({
+        status: "verified",
+        txId: previous?.txId,
+        message: `Collection refresh failed: ${extractErrorMessage(err, "Unknown error")}. Try refreshing again.`,
+      }));
+    }
+  };
 
   const currentCardImage = getCardImageByLevel(name, edition, foil, currentLevel);
   const targetCardImage = getCardImageByLevel(name, edition, foil, selectedLevel);
@@ -394,6 +420,19 @@ export default function CombineCardsDialog({
           sx={{ width: "100%", justifyContent: "right" }}
         >
           <TransactionProgressPanel txProgress={txProgress} />
+          {awaitingRefresh && (
+            <Typography variant="caption" color="text.secondary">
+              Waiting for the updated collection before combining again.
+            </Typography>
+          )}
+          {refreshError && (
+            <Alert severity="error">Collection refresh failed: {refreshError}</Alert>
+          )}
+          {awaitingRefresh && (
+            <Button onClick={handleRefresh} disabled={isProcessing}>
+              Refresh collection
+            </Button>
+          )}
           <Button onClick={handleClose} disabled={isProcessing}>
             Cancel
           </Button>
@@ -410,7 +449,12 @@ export default function CombineCardsDialog({
               <Button
                 onClick={handleCombine}
                 variant="contained"
-                disabled={isProcessing || !combinableLevels.includes(selectedLevel) || !combinePlan}
+                disabled={
+                  isProcessing ||
+                  awaitingRefresh ||
+                  !combinableLevels.includes(selectedLevel) ||
+                  !combinePlan
+                }
               >
                 Combine to Level {selectedLevel}
               </Button>
