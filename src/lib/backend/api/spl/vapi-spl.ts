@@ -60,6 +60,7 @@ export interface VapiResourcePool {
   resource_quantity: number | string;
   dec_quantity?: number | string;
   resource_price: number; // DEC per 1 resource unit
+  dec_price: number; // Resource units per DEC
   total_shares: number | string;
 }
 

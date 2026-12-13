@@ -2,13 +2,13 @@
 
 import { useLandNetDec } from "@/hooks/multi-account-dashboard/useLandNetDec";
 import { getLandTokenIconUrl } from "@/lib/shared/land-deed-utils";
-import { LAND_PRODUCTION_TAX_RATE, MIDNIGHT_POTION_AURA } from "@/lib/shared/land-net-dec";
+import { LAND_PRODUCTION_TAX_RATE } from "@/lib/shared/land-net-dec";
 import { dec_icon_url } from "@/lib/staticsIconUrls";
 import type { LandNetDecSummary } from "@/types/land/landNetDec";
 import InfoIcon from "@mui/icons-material/Info";
 import { Box, Chip, CircularProgress, Tooltip, Typography } from "@mui/material";
-import { MdOutlineFactory } from "react-icons/md";
 import Divider from "@mui/material/Divider";
+import { MdOutlineFactory } from "react-icons/md";
 
 function fmt(value: number, digits = 2): string {
   return value.toLocaleString(undefined, {
@@ -59,35 +59,33 @@ function Breakdown({ data }: { data: LandNetDecSummary }) {
               </Box>
               <td>{fmt(row.producedPerHour)}</td>
               <td>{fmt(row.consumedPerHour)}</td>
-              <td>{row.priceDec === null ? "n/a" : signed(row.netDecPerHour, 3)}</td>
+              <td>{row.netDecPerHour === null ? "n/a" : signed(row.netDecPerHour, 3)}</td>
             </tr>
           ))}
         </tbody>
       </Box>
       <Typography variant="caption" component="div" sx={{ mt: 0.5 }}>
-        {data.worksiteCount} worksites · {signed(data.netDecPerHour * 24)} DEC/day
+        {data.worksiteCount} worksites ·{" "}
+        {data.netDecPerHour === null ? "n/a" : signed(data.netDecPerHour * 24)} DEC/day
       </Typography>
       <Divider sx={{ mt: 0.5 }} />
       <Typography variant="caption" component="div">
-        Production after {LAND_PRODUCTION_TAX_RATE * 100}% tax.
+        Production after {LAND_PRODUCTION_TAX_RATE * 100}% tax; TRIFOIL is untaxed.
       </Typography>
       <Typography variant="caption" component="div">
-        No trade hub fees are applied.
+        Ore split is a conservative estimate.
       </Typography>
       <Typography variant="caption" component="div">
-        Keeps/Castles excluded.
+        No transfer or trade hub fees are applied.
+      </Typography>
+      <Typography variant="caption" component="div">
+        Keep/Castle tax income excluded.
       </Typography>
       <Divider />
 
-      {data.aura && (
-        <Typography variant="caption" component="div">
-          AURA valued via Midnight Potion: 1 potion = {MIDNIGHT_POTION_AURA} AURA ($
-          {fmt(data.aura.midnightPotionUsd, 3)}) → {fmt(data.aura.auraPriceDec, 4)} DEC/AURA.
-        </Typography>
-      )}
       {data.unpricedResources.length > 0 && (
         <Typography variant="caption" component="div">
-          No price (counted as 0): {data.unpricedResources.join(", ")}
+          No price available: {data.unpricedResources.join(", ")}
         </Typography>
       )}
     </Box>
@@ -126,15 +124,17 @@ export function LandNetDec({ username }: { username: string }) {
     );
   }
 
-  // No land (or only Keeps/Castles) — nothing to show.
+  // No developed worksites — nothing to show.
   if (!data || data.worksiteCount === 0) return null;
 
   return (
     <Box sx={{ display: "flex", alignItems: "center", gap: 1, mt: 1 }}>
       {title}
       <Chip
-        label={`${signed(data.netDecPerHour)} DEC/h`}
-        color={data.netDecPerHour >= 0 ? "success" : "error"}
+        label={data.netDecPerHour === null ? "n/a DEC/h" : `${signed(data.netDecPerHour)} DEC/h`}
+        color={
+          data.netDecPerHour === null ? "default" : data.netDecPerHour >= 0 ? "success" : "error"
+        }
         size="small"
         sx={{ fontWeight: "bold" }}
       />

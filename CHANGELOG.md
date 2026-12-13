@@ -9,6 +9,14 @@ Format: `## [vX.Y.Z] - YYYY-MM-DD` followed by categorized entries.
 
 ---
 
+## [v1.40.0] - 2026-12-13
+
+### Fixed
+
+- Update dashboard land net DEC for Land 2.0 resources, ore production, TRIFOIL and trade hub prices.
+
+---
+
 ## [v1.39.2] - 2026-12-13
 
 ### Fixed

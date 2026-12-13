@@ -381,6 +381,7 @@ export async function fetchPlayerLandDeeds(player: string): Promise<LandPlayerDe
   const data = body?.data;
   if (!data) throw new Error("Invalid land deeds response");
   return {
+    deeds: Array.isArray(data.deeds) ? data.deeds : [],
     worksite_details: Array.isArray(data.worksite_details) ? data.worksite_details : [],
     staking_details: Array.isArray(data.staking_details) ? data.staking_details : [],
   };

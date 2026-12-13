@@ -11,3 +11,9 @@ export async function getDecPriceUsdAction(): Promise<number> {
   const prices = await getCachedSplPrices();
   return prices.dec;
 }
+
+/** Shared USD token prices for valuing land SPS production in DEC. */
+export async function getLandTokenPricesAction(): Promise<{ dec: number; sps: number }> {
+  const { dec, sps } = await getCachedSplPrices();
+  return { dec, sps };
+}
