@@ -78,6 +78,9 @@ export const SPL_VAPI = {
   LAND_LIQUIDITY_POOL: (poolId: number) => `/land/liquidity/pools/${poolId}`,
   LAND_LIQUIDITY_PLAYER_POOL: (player: string, symbol: string) =>
     `/land/liquidity/pools/${encodeURIComponent(player)}/${encodeURIComponent(symbol)}`,
+  /** Every LP position of a player in one call (`data.all.positions`, tokens `DEC-<SYMBOL>`). */
+  LAND_LIQUIDITY_PLAYER_POOLS_ALL: (player: string) =>
+    `/land/liquidity/pools/${encodeURIComponent(player)}/all`,
   LAND_RESOURCES_OWNED: "/land/resources/owned",
   MARKET_LANDING: "/market/landing",
   MARKET_META_ASSET: (assetName: string) => `/market/meta/asset/${encodeURIComponent(assetName)}`,

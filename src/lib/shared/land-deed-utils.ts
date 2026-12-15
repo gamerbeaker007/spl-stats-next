@@ -25,10 +25,23 @@ import {
   land_worksite_stone_icon_url,
   land_worksite_wood_icon_url,
   resource_aura_icon_url,
+  resource_copper_icon_url,
+  resource_essence_icon_url,
   resource_grain_icon_url,
+  resource_helio_icon_url,
   resource_iron_icon_url,
+  resource_ore_icon_url,
   resource_research_icon_url,
+  resource_rhodium_icon_url,
+  resource_seed_icon_url,
+  resource_soul_icon_url,
+  resource_sparkstone_icon_url,
   resource_stone_icon_url,
+  resource_storm_icon_url,
+  resource_tin_icon_url,
+  resource_trifoil_icon_url,
+  resource_vanadium_icon_url,
+  resource_virtulium_icon_url,
   resource_wood_icon_url,
   sps_icon_url,
 } from "@/lib/staticsIconUrls";
@@ -185,7 +198,7 @@ export const LAND_RESOURCE_DEFS: Record<LandResource, { label: string; iconUrl: 
 };
 
 export interface LandWorksiteDef {
-  /** API `worksite_type` value — the key used everywhere. */
+  /** API structure name (deed `structure_type`) — the key used everywhere. */
   type: string;
   label: string;
   /** Token the worksite produces (`resource_symbol`). */
@@ -261,10 +274,31 @@ export const LAND_WORKSITES: readonly LandWorksiteDef[] = [
   },
 ];
 
-/** Resource icon for a produced token (`GRAIN`, `AURA`, `SPS`, …), `null` when unknown. */
+const LAND_RESOURCE_ICONS: Record<string, string> = {
+  ORE: resource_ore_icon_url,
+  TIN: resource_tin_icon_url,
+  COPPER: resource_copper_icon_url,
+  RHODIUM: resource_rhodium_icon_url,
+  VANADIUM: resource_vanadium_icon_url,
+  VIRTULIUM: resource_virtulium_icon_url,
+  SEED: resource_seed_icon_url,
+  SPARKSTONE: resource_sparkstone_icon_url,
+  STORM: resource_storm_icon_url,
+  SOUL: resource_soul_icon_url,
+  HELIO: resource_helio_icon_url,
+  ESSENCE: resource_essence_icon_url,
+  TRIFOIL: resource_trifoil_icon_url,
+  RESEARCHP: resource_research_icon_url,
+};
+
+/** Resource icon for a produced or consumed token, `null` when unknown. */
 export function getLandTokenIconUrl(token: string): string | null {
   const upper = token.toUpperCase();
-  return LAND_WORKSITES.find((def) => def.token === upper)?.resourceIconUrl ?? null;
+  return (
+    LAND_RESOURCE_ICONS[upper] ??
+    LAND_WORKSITES.find((def) => def.token === upper)?.resourceIconUrl ??
+    null
+  );
 }
 
 const WORKSITE_BY_TYPE = new Map(LAND_WORKSITES.map((def) => [def.type.toUpperCase(), def]));
@@ -274,7 +308,7 @@ export function getLandWorksiteDef(type: string | null): LandWorksiteDef | null 
 }
 
 /**
- * Worksite currently built on the plot. `worksite_type` is the API's own name
+ * Worksite currently built on the plot. `structure_type` is the API's own name
  * for the building and wins; `resource_symbol` (the produced token) is only a
  * fallback, and `TAX` resolves through the land type since keeps and castles
  * both produce it.
@@ -284,13 +318,15 @@ export function resolveLandWorksite(args: {
   resourceSymbol: string | null | undefined;
   landType: LandType | null;
 }): string | null {
-  const byType = getLandWorksiteDef((args.worksiteType ?? "").trim() || null);
+  const worksiteType = (args.worksiteType ?? "").trim();
+  const byType = getLandWorksiteDef(worksiteType || null);
   if (byType) return byType.type;
 
   const token = (args.resourceSymbol ?? "").trim().toUpperCase();
-  if (!token) return null;
   if (token === "TAX") return args.landType === "castle" ? "CASTLE" : "KEEP";
-  return LAND_WORKSITES.find((def) => def.token === token)?.type ?? null;
+  const byToken = token ? LAND_WORKSITES.find((def) => def.token === token)?.type : undefined;
+  // Land 2.0 structures without a local definition (Mill, Ember Forge, …) keep their API name.
+  return byToken ?? (worksiteType || null);
 }
 
 export const LAND_DETAIL_DEFS: Array<{

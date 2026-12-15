@@ -77,7 +77,8 @@ export interface SplPlayerDetails {
   foundation_league: number;
   foundation_adv_msg_sent: boolean;
   player_uuid: string;
-  season_pass: 1;
+  /** Wild Pass bought for the current season: 1 = bought. */
+  season_pass: number;
   season_details: {
     survival: SplLeagueInfo | null;
     foundation: SplLeagueInfo | null;

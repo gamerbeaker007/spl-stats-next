@@ -13,7 +13,7 @@ export interface LandRecipeItemRaw {
 /** One row of `worksite_details` (one per developed deed). */
 export interface LandWorksiteDetailRaw {
   deed_uid: string;
-  /** Produced resource: `GRAIN`, `WOOD`, `STONE`, `IRON`, `RESEARCH`, `AURA`, `SPS`, `TAX`. */
+  /** Produced resource, including `TAX` for a Keep/Castle. */
   token_symbol: string | null;
   worksite_type?: string | null;
   is_construction?: boolean | null;
@@ -22,7 +22,7 @@ export interface LandWorksiteDetailRaw {
   /** Grain consumed per hour, food discounts already applied by SPL. */
   grain_req_per_hour?: number | null;
   site_efficiency?: number | null;
-  /** Extra resources consumed per base PP per hour (Research Hut, Aura Lab, Shard Mine). */
+  /** Extra resources consumed per base PP per hour. */
   resource_recipe?: LandRecipeItemRaw[] | null;
 }
 
@@ -30,9 +30,12 @@ export interface LandWorksiteDetailRaw {
 export interface LandStakingDetailRaw {
   deed_uid: string;
   total_base_pp_after_cap?: number | null;
+  grain_food_discount?: number | null;
+  lite_food_discount?: number | null;
 }
 
 export interface LandPlayerDeedsRaw {
+  deeds?: Array<{ deed_uid: string; structure_type?: string | null }>;
   worksite_details: LandWorksiteDetailRaw[];
   staking_details: LandStakingDetailRaw[];
 }
@@ -42,27 +45,17 @@ export interface LandNetDecResourceRow {
   /** Produced per hour after the region tax. */
   producedPerHour: number;
   consumedPerHour: number;
-  /** DEC per unit (trade hub pool; AURA via Midnight Potion), `null` when unpriced. */
+  /** DEC per unit, `null` when unpriced. */
   priceDec: number | null;
-  /** `(produced − consumed) × price`; 0 when unpriced. */
-  netDecPerHour: number;
-}
-
-/** AURA valued via the Midnight Potion market price (1 potion = 40 AURA). */
-export interface LandAuraValuation {
-  /** Lowest Midnight Potion listing, USD. */
-  midnightPotionUsd: number;
-  decUsd: number;
-  auraPriceDec: number;
+  /** `(produced − consumed) × price`; null when unpriced. */
+  netDecPerHour: number | null;
 }
 
 export interface LandNetDecSummary {
   rows: LandNetDecResourceRow[];
-  netDecPerHour: number;
-  /** Worksites counted (TAX / Keep / Castle excluded). */
+  netDecPerHour: number | null;
+  /** Worksites counted, including Keeps and Castles. */
   worksiteCount: number;
-  /** Produced or consumed resources without a trade hub price, valued at 0. */
+  /** Net resources without a price. */
   unpricedResources: string[];
-  /** AURA valuation used, `null` when no potion price was available. */
-  aura: LandAuraValuation | null;
 }

@@ -52,11 +52,17 @@ export interface VapiLandRegion {
   last_claimed?: string | null;
 }
 
+/** Raw region row of the production overview. */
+interface VapiLandOverviewRegion {
+  region_name: string;
+  region_number: number;
+  region_uid?: string;
+  last_claimed?: string | null;
+}
+
 interface VapiLandProductionOverviewResponse {
   data: {
-    regions: {
-      items: VapiLandRegion[];
-    };
+    regions: VapiLandOverviewRegion[];
   };
 }
 
@@ -70,7 +76,14 @@ export async function fetchLandProductionOverview(
       SPL_VAPI.LAND_RESOURCES_PRODUCTION_OVERVIEW,
       bearerConfig(jwtToken, { params: { player } })
     );
-    return res.data?.data?.regions?.items ?? [];
+    const regions = res.data?.data?.regions;
+    if (!Array.isArray(regions)) throw new Error("Invalid land production overview response");
+    return regions.map((r) => ({
+      name: r.region_name,
+      region_number: r.region_number,
+      region_uid: r.region_uid,
+      last_claimed: r.last_claimed ?? null,
+    }));
   } catch (error) {
     logger.error(
       `vapi: fetchLandProductionOverview(${player}): ${error instanceof Error ? error.message : error}`
