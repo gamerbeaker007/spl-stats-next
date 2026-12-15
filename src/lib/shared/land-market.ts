@@ -103,17 +103,17 @@ export function normalizeLandMarketDeed(raw: LandMarketDeedRaw): LandMarketListi
   const terrain = toLandTerrain(deedType);
   const surveyed = deedType.toLowerCase() !== UNSURVEYED_DEED_TYPE.toLowerCase();
   const rarity = toLandRarity(raw.rarity);
+  const worksiteType = toText(raw.structure_type);
   const landType = toLandType({
     plotStatus: raw.plot_status,
     castle: raw.castle,
     keep: raw.keep,
-    worksiteType: raw.worksite_type,
+    worksiteType,
   });
   const magicType = landType === "magical" ? toText(raw.magic_type).toLowerCase() || null : null;
   const regionUid = toText(raw.region_uid);
   const tractNumber = toNumber(raw.tract_number);
   const plotNumber = toNumber(raw.plot_number);
-  const worksiteType = toText(raw.worksite_type);
 
   return {
     deedUid: raw.deed_uid,

@@ -33,7 +33,8 @@ export interface LandMarketDeedRaw {
   plot_status?: string | null;
   castle?: number | null;
   keep?: number | null;
-  worksite_type?: string | null;
+  /** The built structure (`"Grain Farm"`, `"KEEP"`, `"Mill"`, …), `""` when undeveloped. */
+  structure_type?: string | null;
   is_construction?: boolean | null;
   in_use?: boolean | null;
   listed?: boolean | null;
@@ -132,7 +133,7 @@ export interface LandMarketListing {
   /** Magic element for magical plots (`fire`, `water`, …), else `null`. */
   magicType: string | null;
   resources: LandResource[];
-  /** Built worksite as its API `worksite_type` (e.g. `"Grain Farm"`, `"KEEP"`), `null` when undeveloped. */
+  /** Built worksite as its API `structure_type` (e.g. `"Grain Farm"`, `"KEEP"`), `null` when undeveloped. */
   worksite: string | null;
   developed: boolean;
   details: LandDeedDetails;

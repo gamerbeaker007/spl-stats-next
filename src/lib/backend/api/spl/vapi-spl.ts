@@ -38,7 +38,10 @@ export interface VapiDeed {
   plot_status: string;
   magic_type: string;
   deed_type: string;
-  worksite_type: string;
+  /** The built structure (`"KEEP"`, `"CASTLE"`, `"Grain Farm"`, …), `""` when undeveloped. */
+  structure_type?: string | null;
+  castle?: number | null;
+  keep?: number | null;
   listing_price: number | null;
   status: string;
 }
@@ -65,7 +68,7 @@ export interface VapiResourcePool {
 }
 
 export interface VapiResourcesResponse {
-  data: Array<{ amount: number }>;
+  data: Array<{ amount: number; resource_symbol: string }>;
 }
 
 export interface VapiLandResourcePool {
@@ -83,11 +86,6 @@ interface VapiPlayerLiquidityResponse {
   data?: {
     single?: VapiPlayerLiquidityEntry[];
   };
-}
-
-export interface VapiPlayerLiquidityPosition {
-  token: string;
-  shares: number;
 }
 
 interface VapiLiquidityPoolInfo {
@@ -232,37 +230,6 @@ export async function fetchPlayerLiquidityPoolsSps(
 }
 
 /**
- * Fetch a player's share count for a specific pool symbol.
- * For land resources this is token DEC-<SYMBOL> (e.g. DEC-WOOD).
- */
-export async function fetchPlayerLiquidityPoolShares(
-  player: string,
-  poolSymbol: string
-): Promise<VapiPlayerLiquidityPosition | null> {
-  try {
-    const res = await vapiClient.get<VapiPlayerLiquidityResponse>(
-      SPL_VAPI.LAND_LIQUIDITY_PLAYER_POOL(player, poolSymbol)
-    );
-
-    const expectedToken = `DEC-${poolSymbol.toUpperCase()}`;
-    const entry = res.data?.data?.single?.find((item) => item.token === expectedToken);
-    if (!entry) return null;
-
-    return {
-      token: entry.token,
-      shares: parseNumeric(entry.balance),
-    };
-  } catch (error) {
-    logger.warn(
-      `vapi: fetchPlayerLiquidityPoolShares(${player}, ${poolSymbol}): ${
-        error instanceof Error ? error.message : error
-      }`
-    );
-    return null;
-  }
-}
-
-/**
  * Fetch in-game DEC-SPS pool totals (pool id 100).
  */
 export async function fetchDecSpsLiquidityPoolInfo(): Promise<VapiLiquidityPoolInfo | null> {
@@ -325,19 +292,53 @@ export async function calculateDECSPSPoolValue(
   };
 }
 
-/** Fetch how much of a given resource a player currently holds. */
-export async function fetchOwnedResource(player: string, resource: string): Promise<number> {
+/**
+ * Every LP share balance of a player in one call, keyed by pool symbol
+ * (`DEC-WOOD` → `WOOD`). One call instead of one per pool:
+ * Land 2.0 has ~37 pools, which would mean dozens of calls per account.
+ */
+export async function fetchPlayerLiquidityPoolSharesAll(
+  player: string
+): Promise<Record<string, number>> {
+  try {
+    const res = await vapiClient.get<{
+      data?: { all?: { positions?: VapiPlayerLiquidityEntry[] } };
+    }>(SPL_VAPI.LAND_LIQUIDITY_PLAYER_POOLS_ALL(player));
+    const all = res.data?.data?.all;
+    if (!all) throw new Error("Invalid liquidity pools response");
+    const shares: Record<string, number> = {};
+    for (const { token, balance } of all.positions ?? []) {
+      if (typeof token !== "string" || !token.startsWith("DEC-")) continue;
+      shares[token.slice(4).toUpperCase()] = parseNumeric(balance);
+    }
+    return shares;
+  } catch (error) {
+    logger.error(
+      `vapi: fetchPlayerLiquidityPoolSharesAll(${player}): ${error instanceof Error ? error.message : error}`
+    );
+    throw error;
+  }
+}
+
+/** Every resource a player holds (`/land/resources/owned?player`), summed per symbol. */
+export async function fetchOwnedResources(player: string): Promise<Record<string, number>> {
   try {
     const res = await vapiClient.get<VapiResourcesResponse>(SPL_VAPI.LAND_RESOURCES_OWNED, {
-      params: { player, resource },
+      params: { player },
     });
-    const entries = res.data?.data ?? [];
-    return entries.reduce((sum, e) => sum + (e.amount ?? 0), 0);
+    const entries = res.data?.data;
+    if (!Array.isArray(entries)) throw new Error("Invalid owned resources response");
+    const owned: Record<string, number> = {};
+    for (const { resource_symbol, amount } of entries) {
+      const symbol = resource_symbol.toUpperCase();
+      owned[symbol] = (owned[symbol] ?? 0) + (amount ?? 0);
+    }
+    return owned;
   } catch (error) {
-    logger.warn(
-      `vapi: fetchOwnedResource(${player}, ${resource}): ${error instanceof Error ? error.message : error}`
+    logger.error(
+      `vapi: fetchOwnedResources(${player}): ${error instanceof Error ? error.message : error}`
     );
-    return 0; // resource might not exist for this player — treat as 0
+    throw error;
   }
 }
 

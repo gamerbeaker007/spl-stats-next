@@ -23,8 +23,8 @@ import {
   fetchMarketDeeds,
   fetchMarketLanding,
   fetchOwnedDeeds,
-  fetchOwnedResource,
-  fetchPlayerLiquidityPoolShares,
+  fetchOwnedResources,
+  fetchPlayerLiquidityPoolSharesAll,
   fetchStakedDec,
   VapiDeed,
 } from "@/lib/backend/api/spl/vapi-spl";
@@ -156,8 +156,18 @@ async function computeTokenValues(
 // Land deeds
 // ---------------------------------------------------------------------------
 
+/** `"castle"` / `"keep"` from the deed's `castle` / `keep` fields or its `structure_type`. */
+function deedKingdomType(deed: VapiDeed): "castle" | "keep" | null {
+  const structure = (deed.structure_type ?? "").toUpperCase();
+  if ((deed.castle ?? 0) > 0 || structure === "CASTLE") return "castle";
+  if ((deed.keep ?? 0) > 0 || structure === "KEEP") return "keep";
+  return null;
+}
+
 function deedGroupKey(deed: VapiDeed): string {
-  return `${deed.rarity}|${deed.plot_status}|${deed.magic_type}|${deed.deed_type}`;
+  // Keeps and castles share every attribute but are priced apart.
+  const kingdom = deed.rarity === "mythic" ? (deedKingdomType(deed) ?? "") : "";
+  return `${deed.rarity}|${deed.plot_status}|${deed.magic_type}|${deed.deed_type}|${kingdom}`;
 }
 
 interface DeedsResult {
@@ -187,21 +197,16 @@ function findBestMarketPrice(deed: VapiDeed, market: VapiDeed[]): number {
   // when it is a keep or castle get the lowest price on the market.... if none on the market set a minimum price of keep 500$ and castle 5000$
   const isMythic = deed.rarity === "mythic";
   if (isMythic) {
-    const worksiteType = deed.worksite_type;
-    let defaultPrice: number;
-    switch (worksiteType) {
-      case "KEEP":
-        defaultPrice = DEFAULT_PRICES.KEEP;
-        break;
-      case "CASTLE":
-        defaultPrice = DEFAULT_PRICES.CASTLE;
-        break;
-      default:
-        defaultPrice = 0;
-    }
+    const kingdomType = deedKingdomType(deed);
+    const defaultPrice =
+      kingdomType === "castle"
+        ? DEFAULT_PRICES.CASTLE
+        : kingdomType === "keep"
+          ? DEFAULT_PRICES.KEEP
+          : 0;
 
     const prices = market
-      .filter((m) => m.worksite_type === worksiteType)
+      .filter((m) => m.rarity === "mythic" && deedKingdomType(m) === kingdomType)
       .map((m) => Number(m.listing_price))
       .filter(isValidPrice);
 
@@ -299,7 +304,11 @@ async function computeLandResourceValues(
   decPriceUsd: number,
   shouldStop: () => boolean
 ): Promise<LandResourcesResult> {
-  const pools = await fetchLandResourcePools();
+  const [pools, poolShares, owned] = await Promise.all([
+    fetchLandResourcePools(),
+    fetchPlayerLiquidityPoolSharesAll(username),
+    fetchOwnedResources(username),
+  ]);
 
   let totalValue = 0;
   let totalQty = 0;
@@ -310,13 +319,11 @@ async function computeLandResourceValues(
 
     if (pool.token_symbol === "SPS") continue; // SPS is not a land resource, skip
 
-    const [liquidQty, poolPosition] = await Promise.all([
-      fetchOwnedResource(username, pool.token_symbol),
-      fetchPlayerLiquidityPoolShares(username, pool.token_symbol),
-    ]);
+    const symbol = pool.token_symbol.toUpperCase();
+    const liquidQty = owned[symbol] ?? 0;
 
     const totalShares = Number(pool.total_shares ?? 0);
-    const shares = poolPosition?.shares ?? 0;
+    const shares = poolShares[symbol] ?? 0;
     const ownership = totalShares > 0 && shares > 0 ? shares / totalShares : 0;
     const resourceQuantity = Number(pool.resource_quantity ?? 0);
     const decQuantity = Number(pool.dec_quantity ?? 0);

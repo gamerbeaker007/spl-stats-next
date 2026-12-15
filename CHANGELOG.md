@@ -11,9 +11,21 @@ Format: `## [vX.Y.Z] - YYYY-MM-DD` followed by categorized entries.
 
 ## [v1.40.0] - 2026-12-13
 
+### Added
+
+- Multi-account dashboard: "Wildpass: Yes/No" chip in the Battle Modes → Ranked card, below the energy bar (from `/players/details` `season_pass`).
+
 ### Fixed
 
 - Update dashboard land net DEC for Land 2.0 resources, ore production, TRIFOIL and trade hub prices.
+- Land harvest dashboard: read the Land 2.0 production overview (`regions` is an array with `region_name`).
+- Worker portfolio: keeps and castles are recognised from `structure_type` or the `keep`/`castle` fields (Land 2.0 deeds have no `worksite_type`, so they were valued at the cheapest plot on the market). Keeps and castles are grouped apart, so a castle no longer takes the keep price.
+- Land market: worksite and keep/castle type are read from `structure_type`; Land 2.0 structures without a local definition show their API name.
+
+### Changed
+
+- Land 2.0 API only: the pre-Land 2.0 response shapes are no longer supported. Deploy together with SPL's production switch.
+- Worker portfolio: LP shares come from one `/land/liquidity/pools/{player}/all` call and owned resources from one `/land/resources/owned?player` call, instead of 2 calls per pool (Land 2.0 has ~37 pools).
 
 ---
 

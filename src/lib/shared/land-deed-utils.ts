@@ -198,7 +198,7 @@ export const LAND_RESOURCE_DEFS: Record<LandResource, { label: string; iconUrl: 
 };
 
 export interface LandWorksiteDef {
-  /** API `worksite_type` value — the key used everywhere. */
+  /** API structure name (deed `structure_type`) — the key used everywhere. */
   type: string;
   label: string;
   /** Token the worksite produces (`resource_symbol`). */
@@ -308,7 +308,7 @@ export function getLandWorksiteDef(type: string | null): LandWorksiteDef | null 
 }
 
 /**
- * Worksite currently built on the plot. `worksite_type` is the API's own name
+ * Worksite currently built on the plot. `structure_type` is the API's own name
  * for the building and wins; `resource_symbol` (the produced token) is only a
  * fallback, and `TAX` resolves through the land type since keeps and castles
  * both produce it.
@@ -318,13 +318,15 @@ export function resolveLandWorksite(args: {
   resourceSymbol: string | null | undefined;
   landType: LandType | null;
 }): string | null {
-  const byType = getLandWorksiteDef((args.worksiteType ?? "").trim() || null);
+  const worksiteType = (args.worksiteType ?? "").trim();
+  const byType = getLandWorksiteDef(worksiteType || null);
   if (byType) return byType.type;
 
   const token = (args.resourceSymbol ?? "").trim().toUpperCase();
-  if (!token) return null;
   if (token === "TAX") return args.landType === "castle" ? "CASTLE" : "KEEP";
-  return LAND_WORKSITES.find((def) => def.token === token)?.type ?? null;
+  const byToken = token ? LAND_WORKSITES.find((def) => def.token === token)?.type : undefined;
+  // Land 2.0 structures without a local definition (Mill, Ember Forge, …) keep their API name.
+  return byToken ?? (worksiteType || null);
 }
 
 export const LAND_DETAIL_DEFS: Array<{

@@ -7,7 +7,7 @@ import { calculateEnergy, ENERGY_REGEN_CAP } from "@/lib/utils";
 import { SplBalance } from "@/types/spl/balances";
 import { SplPlayerDetails } from "@/types/spl/details";
 import { SplFrontierDrawStatus, SplReckoningDrawStatus } from "@/types/spl/draws";
-import { Box, Card, Tooltip, Typography } from "@mui/material";
+import { Box, Card, Chip, Tooltip, Typography } from "@mui/material";
 import { MdVerified } from "react-icons/md";
 
 interface Props {
@@ -132,6 +132,9 @@ export default function PlayerDraws({ balances, frontier, reckoning, playerDetai
     ? calculateEnergy(frontierEcr.balance, frontierEcr.last_reward_time)
     : 0;
 
+  // `/players/details` season_pass: 1 = Wild Pass bought for the current season.
+  const hasWildPass = playerDetails?.season_pass === 1;
+
   const hasFrontierMatches = (playerDetails?.season_details?.foundation?.battles ?? 0) > 0;
   const hasRankedMatches =
     ((playerDetails?.season_details?.wild?.battles ?? 0) ||
@@ -181,6 +184,15 @@ export default function PlayerDraws({ balances, frontier, reckoning, playerDetai
                   : undefined
               }
             />
+
+            {playerDetails && (
+              <Chip
+                size="small"
+                label={`Wildpass: ${hasWildPass ? "Yes" : "No"}`}
+                color={hasWildPass ? "success" : "default"}
+                sx={{ my: 0.5 }}
+              />
+            )}
 
             {currentDraw ? (
               <>
