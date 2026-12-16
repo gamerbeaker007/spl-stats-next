@@ -59,14 +59,17 @@ export async function splLogin(
   const url = SPL_API.LOGIN;
 
   logger.info(`splLogin called for user: ${username}`);
-  const params = {
+  const body = {
     name: username,
     ts: timestamp,
     sig: signature,
   };
 
   try {
-    const response = await splBaseClient.get(url, { params });
+    const response = await splBaseClient.post(url, body, {
+      maxRedirects: 0,
+      raxConfig: { ...splRetryConfig(), httpMethodsToRetry: ["POST"] },
+    });
 
     if (response.status === 200 && response.data) {
       if (response.data.error) {

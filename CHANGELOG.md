@@ -9,6 +9,14 @@ Format: `## [vX.Y.Z] - YYYY-MM-DD` followed by categorized entries.
 
 ---
 
+## [v1.40.1] - 2026-12-16
+
+### Fixed
+
+- Send SPL login signatures in POST requests when adding or re-authenticating monitored accounts.
+
+---
+
 ## [v1.40.0] - 2026-12-13
 
 ### Added
