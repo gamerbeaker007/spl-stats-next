@@ -9,6 +9,14 @@ Format: `## [vX.Y.Z] - YYYY-MM-DD` followed by categorized entries.
 
 ---
 
+## [v1.40.2] - 2026-12-16
+
+### Fixed
+
+- Fetch deed collection fetch
+
+---
+
 ## [v1.40.1] - 2026-12-16
 
 ### Fixed

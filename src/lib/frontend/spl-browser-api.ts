@@ -13,6 +13,7 @@ import {
 } from "@/lib/shared/marketplace-assets";
 import { normalizeTransactionLookup } from "@/lib/shared/trx-lookup-parser";
 import type { CardFoil } from "@/types/card";
+import { SplCAGoldReward } from "@/types/jackpot-prizes/cardCollection";
 import type { CardHistoryResponse } from "@/types/jackpot-prizes/cardHistory";
 import type { LandOwnedRegionRaw } from "@/types/land/landMarket";
 import type { LandPlayerDeedsRaw } from "@/types/land/landNetDec";
@@ -47,7 +48,6 @@ import type {
   VapiResourcePool,
   VapiStakedDecEntry,
 } from "../backend/api/spl/vapi-spl";
-import { SplCAGoldReward } from "@/types/jackpot-prizes/cardCollection";
 
 /**
  * The only path for every "browser (live)" SPL data type (see CLAUDE.md):
@@ -375,7 +375,11 @@ export async function fetchMarketplaceAssetListings(
 
 /** A player's deeds with worksite + staking details (`/land/deeds?player=…`). */
 export async function fetchPlayerLandDeeds(player: string): Promise<LandPlayerDeedsRaw> {
-  const body = (await vapiGet(SPL_VAPI.LAND_DEEDS, { player: player.trim().toLowerCase() })) as {
+  const params = {
+    status: "collection",
+    player: player.trim().toLowerCase(),
+  };
+  const body = (await vapiGet(SPL_VAPI.LAND_DEEDS, params)) as {
     data?: Partial<LandPlayerDeedsRaw>;
   } | null;
   const data = body?.data;
