@@ -1,7 +1,10 @@
 "use server";
 
 import { revalidateTagsAction } from "@/lib/backend/actions/cache-actions";
-import { fetchPlayerHistoryByDateRange } from "@/lib/backend/api/spl/spl-authenticated-api";
+import {
+  fetchPlayerHistoryByDateRange,
+  fetchPlayerInventory,
+} from "@/lib/backend/api/spl/spl-authenticated-api";
 import { isAuthFailure } from "@/lib/backend/api/spl/spl-errors";
 import { MissingJwtError, resolveUsableJwt, type JwtResolution } from "@/lib/backend/auth/jwt";
 import {
@@ -39,6 +42,7 @@ import { DailyProgressData } from "@/types/playerDailyProgress";
 import { SeasonBalanceHistory, TokenBalanceSummary } from "@/types/spl/balanceHistory";
 import { PlayerPoolBalances } from "@/types/spl/balances";
 import { SplBrawlDetails } from "@/types/spl/brawl";
+import { SplInventoryItem } from "@/types/spl/jackpot";
 import { getCurrentUser, getMonitoredAccounts } from "./auth-actions";
 
 // ---------------------------------------------------------------------------
@@ -171,6 +175,18 @@ export async function forceRefreshDashboardAccount(username: string): Promise<bo
   if (!(await assertMonitorsAccount(username))) return false;
   await revalidateTagsAction([{ type: "dashboard-account", usernames: [username] }]);
   return true;
+}
+
+/**
+ * Live item inventory of a monitored account. Deliberately uncached: it drives
+ * the list/transfer copy pickers and their pre-flight, which must see the
+ * current ownership right after a tx.
+ */
+export async function getPlayerInventory(
+  username: string
+): Promise<AuthenticatedResult<SplInventoryItem[]>> {
+  const normalized = username.trim().toLowerCase();
+  return withUsableJwt(normalized, ({ token }) => fetchPlayerInventory(normalized, token));
 }
 
 /** Cached land harvest data for the player's monitored account. */

@@ -2,10 +2,10 @@
 
 import { getDecPriceUsdAction } from "@/lib/backend/actions/marketplace-assets-actions";
 import { loadOwnedAsset } from "@/lib/frontend/marketplace-data";
+import { loadOwnInventory } from "@/lib/frontend/owned-inventory";
 import {
   fetchAccountBalances,
   fetchDeedListingsPage,
-  fetchInventory,
   fetchMarketplaceAssetListings,
   fetchPlayerSkins,
 } from "@/lib/frontend/spl-browser-api";
@@ -143,7 +143,7 @@ export async function buildInstanceListPayload(args: {
   const account = normalizeAccount(args.account);
   validateUsdPrice(args.priceUsd);
 
-  const itemUids = assertActionableUids(await fetchInventory(account), args.itemUids);
+  const itemUids = assertActionableUids(await loadOwnInventory(account), args.itemUids);
 
   return {
     payload: buildMarketplaceListPayload({
@@ -163,7 +163,7 @@ export async function buildInstanceTransferPayload(args: {
   const account = normalizeAccount(args.account);
   const recipient = validateRecipient(args.recipient, account);
 
-  const itemUids = assertActionableUids(await fetchInventory(account), args.itemUids);
+  const itemUids = assertActionableUids(await loadOwnInventory(account), args.itemUids);
 
   return {
     payload: buildTransferItemsPayload({ recipient, itemUids }),

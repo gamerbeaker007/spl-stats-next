@@ -168,24 +168,17 @@ export function fetchBalancesForAccounts(accounts: string[]): Promise<AccountBal
   );
 }
 
-async function loadInventory(
-  account: string,
-  normalizeUsername: boolean
-): Promise<SplInventoryItem[]> {
-  const username = normalizeUsername ? account.trim().toLowerCase() : account.trim();
-  const data = await apiGet(SPL_API.PLAYER_INVENTORY, { username });
+/**
+ * Inventory of a system account prefixed with `$` (case preserved).
+ *
+ * BROKEN: SPL now requires a JWT on `/players/inventory` (401 without one), so
+ * this browser call fails. Pending a decision on the jackpot music page; player
+ * inventories go through `loadOwnInventory` (`lib/frontend/owned-inventory.ts`).
+ */
+export async function fetchAccountInventory(account: string): Promise<SplInventoryItem[]> {
+  const data = await apiGet(SPL_API.PLAYER_INVENTORY, { username: account.trim() });
   if (!Array.isArray(data)) throw new Error("Invalid inventory response");
   return data as SplInventoryItem[];
-}
-
-/** Live item inventory for a player username; normalizes player names to lowercase. */
-export async function fetchInventory(username: string): Promise<SplInventoryItem[]> {
-  return loadInventory(username, true);
-}
-
-/** Same inventory endpoint, preserving case for system accounts prefixed with `$`. */
-export async function fetchAccountInventory(account: string): Promise<SplInventoryItem[]> {
-  return loadInventory(account, false);
 }
 
 /** Skins held by a named SPL account, including system accounts prefixed with `$`. */

@@ -40,7 +40,7 @@ Next.js 16 app for Splinterlands portfolio statistics. Authentication via Hive K
   | Data type | Path (everywhere) | Accessor |
   | --- | --- | --- |
   | Balances `/players/balances` | Browser (live) | `fetchBalancesForAccounts` / `fetchAccountBalances` |
-  | Inventory `/players/inventory` | Browser (live) | `fetchInventory` |
+  | Inventory `/players/inventory` (JWT required since Dec 2026) | Server (live, uncached, monitored accounts only) | `getPlayerInventory` action via `loadOwnInventory` (`lib/frontend/owned-inventory.ts`) |
   | Card collection `/cards/collection` on /collection/* (cards, Buy Missing CC, buy dialog, skins) | Browser (live, per-tab memo) | `loadCardCollection` / `loadDetailedCollection` (`lib/frontend/collection-data.ts`) |
   | Grouped market prices `/market/for_sale_grouped` on /collection/* | Browser (live, no memo; polled every 60 s while shown) | `fetchMarketForSaleGrouped` / `loadMarketPrices` |
   | Marketplace holdings (vapi `/market/landing`, `/market/meta/asset`, `/market/player/all_listings`) + player skins `/players/skins` | Browser (landing live; per-tab memo: item meta per asset type 10 min, player listings per account 60 s + refresh version; checkout pre-flight always live) | `loadMarketplacePageData` / `loadOwnedAsset` (`lib/frontend/marketplace-data.ts`) |

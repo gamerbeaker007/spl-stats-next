@@ -1,6 +1,7 @@
 "use client";
 
-import { fetchInventory, fetchMarketplaceAssetListings } from "@/lib/frontend/spl-browser-api";
+import { loadOwnInventory } from "@/lib/frontend/owned-inventory";
+import { fetchMarketplaceAssetListings } from "@/lib/frontend/spl-browser-api";
 import { buildOwnedAssetInstances, listingsBySeller } from "@/lib/shared/marketplace-assets";
 import type { MarketplaceAssetName, OwnedAssetInstance } from "@/types/marketplace-assets";
 import { useAsyncData } from "@/hooks/useAsyncData";
@@ -23,7 +24,7 @@ export function useOwnedAssetInstances(
     async () => {
       const normalized = account.trim().toLowerCase();
       const [inventory, listings] = await Promise.all([
-        fetchInventory(normalized),
+        loadOwnInventory(normalized),
         fetchMarketplaceAssetListings(assetName, detailId),
       ]);
       return buildOwnedAssetInstances(inventory, listingsBySeller(listings, normalized), detailId);

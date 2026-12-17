@@ -39,6 +39,7 @@ import { SplBrawlDetails } from "@/types/spl/brawl";
 import { SplDailyProgress } from "@/types/spl/dailies";
 import { SplFormat } from "@/types/spl/format";
 import { SplHistory } from "@/types/spl/history";
+import { SplInventoryItem } from "@/types/spl/jackpot";
 import axios, { AxiosRequestConfig } from "axios";
 import * as rax from "retry-axios";
 import { splRetryConfig } from "@/lib/backend/api/spl/spl-retry";
@@ -240,6 +241,33 @@ export async function fetchDailyProgress(
   } catch (error) {
     logger.error(
       `Failed to fetch daily progress for ${player}: ${error instanceof Error ? error.message : "Unknown error"}`
+    );
+    throw error;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Player Inventory (authenticated)
+// ---------------------------------------------------------------------------
+
+/**
+ * Item inventory (`/players/inventory`). SPL started requiring auth on this
+ * endpoint (401 "Missing username or token" without one).
+ */
+export async function fetchPlayerInventory(
+  username: string,
+  jwtToken: string
+): Promise<SplInventoryItem[]> {
+  try {
+    const res = await splAuthClient.get(
+      SPL_API.PLAYER_INVENTORY,
+      bearerConfig(jwtToken, { params: { username } })
+    );
+    if (!Array.isArray(res.data)) throw new Error("Invalid inventory response");
+    return res.data as SplInventoryItem[];
+  } catch (error) {
+    logger.error(
+      `Failed to fetch inventory for ${username}: ${error instanceof Error ? error.message : "Unknown error"}`
     );
     throw error;
   }

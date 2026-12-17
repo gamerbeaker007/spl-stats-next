@@ -9,6 +9,18 @@ Format: `## [vX.Y.Z] - YYYY-MM-DD` followed by categorized entries.
 
 ---
 
+## [v1.40.3] - 2026-12-17
+
+### Fixed
+
+- Marketplace list/transfer copy pickers and their pre-flight failed with 401: SPL now requires a JWT on `/players/inventory`. The inventory is now fetched server-side with the monitored account's stored JWT (`getPlayerInventory`), with a re-auth message when the token expired.
+
+### Known issues
+
+- Jackpot music sections (`$MUSIC_JACKPOT`, `$FRONTIER_MUSIC_JACKPOT`) still call `/players/inventory` from the browser and fail until a tokenless source is chosen.
+
+---
+
 ## [v1.40.2] - 2026-12-16
 
 ### Fixed
@@ -61,7 +73,6 @@ Format: `## [vX.Y.Z] - YYYY-MM-DD` followed by categorized entries.
 
 ---
 
-
 ## [v1.39.0] - 2026-12-08
 
 ### Added
@@ -84,6 +95,7 @@ Format: `## [vX.Y.Z] - YYYY-MM-DD` followed by categorized entries.
 - Fixed inflated mint counts in Conclave Rewards and Frontier Extra mint history by excluding unclaimed Reckoning draw mints. Cards such as Leeroy Longshot are no longer incorrectly displayed as fully minted.
 
 ---
+
 ## [v1.38.0] - 2026-11-25
 
 ### Added
