@@ -1,6 +1,7 @@
 "use client";
 
 import { getDecPriceUsdAction } from "@/lib/backend/actions/marketplace-assets-actions";
+import { clearSplSession, getSplSession } from "@/lib/frontend/spl-session";
 import { toCardFoil, toCardFoilInt } from "@/lib/shared/card-utils";
 import { SPL_API, SPL_VAPI } from "@/lib/shared/config/spl-endpoints";
 import { splApiConfig } from "@/lib/shared/config/splApiConfig";
@@ -64,11 +65,22 @@ import type {
  * No server fallback: a visitor who can't reach SPL from the browser can't play
  * the game either. Failures throw and surface through the caller's error state.
  *
- * Never put authenticated (JWT) calls here — tokens stay server-side.
+ * Authenticated reads (`authGet`) use the logged-in user's own JWT from
+ * `spl-session.ts`. Tokens of monitored accounts stay server-side.
  */
 
 const BROWSER_TIMEOUT_MS = 15_000;
 let landResourcePoolsRequest: Promise<VapiResourcePool[]> | null = null;
+
+class SplHttpError extends Error {
+  constructor(
+    readonly status: number,
+    message: string
+  ) {
+    super(message);
+    this.name = "SplHttpError";
+  }
+}
 
 async function requestJson(baseUrl: string, path: string, init?: RequestInit): Promise<unknown> {
   const res = await fetch(`${baseUrl}${path}`, {
@@ -76,7 +88,10 @@ async function requestJson(baseUrl: string, path: string, init?: RequestInit): P
     signal: AbortSignal.timeout(BROWSER_TIMEOUT_MS),
   });
   if (!res.ok) {
-    throw new Error(`${new URL(baseUrl).host}${path} returned HTTP ${res.status}`);
+    throw new SplHttpError(
+      res.status,
+      `${new URL(baseUrl).host}${path} returned HTTP ${res.status}`
+    );
   }
   return res.json();
 }
@@ -94,6 +109,27 @@ function apiGet(path: string, params: Record<string, string | number>): Promise<
 
 function vapiGet(path: string, params: Record<string, string | number>): Promise<unknown> {
   return requestJson(splApiConfig.vapiBaseUrl, withQuery(path, params));
+}
+
+const SIGN_IN_REQUIRED = "Sign in to Splinterlands to load this.";
+
+/**
+ * A read SPL only answers to a logged-in player. Uses the user's own token,
+ * whichever account the data is about. A rejected token is dropped, so the UI
+ * (`useSplSession`) asks to sign in again.
+ */
+async function authGet(path: string, params: Record<string, string | number>): Promise<unknown> {
+  const session = getSplSession();
+  if (!session) throw new Error(SIGN_IN_REQUIRED);
+  try {
+    return await requestJson(splApiConfig.publicBaseUrl, withQuery(path, params), {
+      headers: { Authorization: `Bearer ${session.token}` },
+    });
+  } catch (error) {
+    if (!(error instanceof SplHttpError) || error.status !== 401) throw error;
+    clearSplSession(session.token);
+    throw new Error(SIGN_IN_REQUIRED);
+  }
 }
 
 async function fetchListingItemsPage(
@@ -169,16 +205,42 @@ export function fetchBalancesForAccounts(accounts: string[]): Promise<AccountBal
 }
 
 /**
- * Inventory of a system account prefixed with `$` (case preserved).
+ * Inventory of the logged-in user, or of a system account prefixed with `$`
+ * (case preserved), read with the user's own token.
  *
- * BROKEN: SPL now requires a JWT on `/players/inventory` (401 without one), so
- * this browser call fails. Pending a decision on the jackpot music page; player
- * inventories go through `loadOwnInventory` (`lib/frontend/owned-inventory.ts`).
+ * Whether SPL answers for an account other than the token's own is not
+ * documented, so a refusal there says nothing about the token (it is kept), and
+ * an answer holding the user's own items instead is rejected.
  */
 export async function fetchAccountInventory(account: string): Promise<SplInventoryItem[]> {
-  const data = await apiGet(SPL_API.PLAYER_INVENTORY, { username: account.trim() });
+  const session = getSplSession();
+  if (!session) throw new Error(SIGN_IN_REQUIRED);
+  const name = account.trim();
+  const params = { username: name };
+  if (name.toLowerCase() === session.username) {
+    const own = await authGet(SPL_API.PLAYER_INVENTORY, params);
+    if (!Array.isArray(own)) throw new Error("Invalid inventory response");
+    return own as SplInventoryItem[];
+  }
+
+  const refused = `Splinterlands does not share the items of ${name} with your login.`;
+  let data: unknown;
+  try {
+    data = await requestJson(
+      splApiConfig.publicBaseUrl,
+      withQuery(SPL_API.PLAYER_INVENTORY, params),
+      { headers: { Authorization: `Bearer ${session.token}` } }
+    );
+  } catch (error) {
+    const denied = error instanceof SplHttpError && (error.status === 401 || error.status === 403);
+    throw denied ? new Error(refused) : error;
+  }
   if (!Array.isArray(data)) throw new Error("Invalid inventory response");
-  return data as SplInventoryItem[];
+  const items = data as SplInventoryItem[];
+  if (items.some((item) => item.player?.toLowerCase() === session.username)) {
+    throw new Error(refused);
+  }
+  return items;
 }
 
 /** Skins held by a named SPL account, including system accounts prefixed with `$`. */
@@ -298,7 +360,8 @@ export interface MarketListingRow {
 /**
  * Listings for one card target, cheapest per CC first, priced in DEC / credits.
  * "buy" maps to the API's "sell" listing type. The DEC rate comes from the
- * server's shared price cache.
+ * server's shared price cache. SPL requires a login for this read (announced
+ * 2026-12-31).
  */
 export async function fetchMarketListingRows({
   cardDetailId,
@@ -317,7 +380,7 @@ export async function fetchMarketListingRows({
   if (typeof level === "number") params.level = level;
 
   const [data, decPriceUsd] = await Promise.all([
-    apiGet(SPL_API.MARKET_QUERY_BY_CARD, params),
+    authGet(SPL_API.MARKET_QUERY_BY_CARD, params),
     getDecPriceUsdAction(),
   ]);
 

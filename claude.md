@@ -20,6 +20,7 @@ Next.js 16 app for Splinterlands portfolio statistics. Authentication via Hive K
 - Encryption key: if 64-char hex use directly as 32-byte key; otherwise SHA-256 hash is used. Any string works (SHA-256 produces a valid 32-byte key), but the recommended form is `openssl rand -hex 32` (64-char hex) to use the direct path.
 - **SPL tokens: JWT, not legacy session token** — `addMonitoredAccountWithKeychain` and `reAuthMonitoredAccount` store the `jwt_token` field from `SplLoginResponse` (not the legacy `token`). JWT expiry date (`jwt_expiration_dt`) is stored in `SplAccount.jwtExpiresAt` so token validity can be checked locally without an API call.
 - All authenticated SPL API calls use `Authorization: Bearer <jwtToken>`. Authenticated functions live in `spl-authenticated-api.ts`; unauthenticated public API functions stay in `spl-api.ts`.
+- **Own SPL JWT in the browser** — `loginAction` trades the login signature for the user's own SPL JWT (`startSplSession`, no retries, a failure never blocks the login) and sets it as the `spl_jwt` cookie: `Secure` (production), `SameSite=Strict`, at most 7 days, deliberately **not** httpOnly because the browser adds it to the `Authorization` header (`lib/frontend/spl-session.ts`). The server never reads it. Tokens of monitored accounts stay encrypted in the DB and must never be sent to the browser. The risk is token theft via XSS, so keep the CSP `connect-src` tight.
 - Session cookie (`spl_user_id`) is HMAC-signed with `COOKIE_SECRET` to prevent forgery. `timingSafeEqual` with length guard to avoid throwing on malformed MACs.
 - HTTP security headers set in `next.config.ts`: `CSP`, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, `frame-ancestors 'none'`.
 - Server Action body limit: 50 MB (avoid memory-exhaustion DoS from oversized uploads).
@@ -40,7 +41,7 @@ Next.js 16 app for Splinterlands portfolio statistics. Authentication via Hive K
   | Data type | Path (everywhere) | Accessor |
   | --- | --- | --- |
   | Balances `/players/balances` | Browser (live) | `fetchBalancesForAccounts` / `fetchAccountBalances` |
-  | Inventory `/players/inventory` (JWT required since Dec 2026) | Server (live, uncached, monitored accounts only) | `getPlayerInventory` action via `loadOwnInventory` (`lib/frontend/owned-inventory.ts`) |
+  | Inventory `/players/inventory` (JWT required since Dec 2026) | Own account and `$` system accounts: browser (live) with the user's own JWT; other monitored accounts: server (live, uncached) with the stored JWT | `loadOwnInventory` (`lib/frontend/owned-inventory.ts`), `fetchAccountInventory` |
   | Card collection `/cards/collection` on /collection/* (cards, Buy Missing CC, buy dialog, skins) | Browser (live, per-tab memo) | `loadCardCollection` / `loadDetailedCollection` (`lib/frontend/collection-data.ts`) |
   | Grouped market prices `/market/for_sale_grouped` on /collection/* | Browser (live, no memo; polled every 60 s while shown) | `fetchMarketForSaleGrouped` / `loadMarketPrices` |
   | Marketplace holdings (vapi `/market/landing`, `/market/meta/asset`, `/market/player/all_listings`) + player skins `/players/skins` | Browser (landing live; per-tab memo: item meta per asset type 10 min, player listings per account 60 s + refresh version; checkout pre-flight always live) | `loadMarketplacePageData` / `loadOwnedAsset` (`lib/frontend/marketplace-data.ts`) |
@@ -48,7 +49,7 @@ Next.js 16 app for Splinterlands portfolio statistics. Authentication via Hive K
   | Card history `/cards/history` (jackpot detail pane, /collection/* history dialog) | Browser (live) | `fetchCardHistory` via `useCardHistory` |
   | Player deeds + worksite/staking details (vapi `/land/deeds?player`, dashboard land net DEC) + trade hub pools `/land/liquidity/pools` + Midnight Potion price (vapi `/market/landing?assets=CONSUMABLES`) | Browser (live; pools per-tab memo; DEC/USD from the server price cache) | `fetchPlayerLandDeeds` + `fetchLandResourcePools` via `useLandNetDec` (calc in `lib/shared/land-net-dec.ts`) |
   | Owned land regions (vapi `/land/deeds/owned`) | Browser (live, 5 min per-account memo) | `fetchOwnedLandRegions` via `useOwnedLandRegions` |
-  | Card listings `/market/market_query_by_card` | Browser (live) | `fetchMarketListingRows` |
+  | Card listings `/market/market_query_by_card` (JWT required, announced 2026-12-31; any player's token will do) | Browser (live) with the user's own JWT | `fetchMarketListingRows` via `useMarketListings` |
   | Asset + deed listings (vapi `/market/listing-items`) | Browser (live) | `fetchMarketplaceAssetListings`, `fetchDeedListingsPage` |
   | Tx lookup `/transactions/lookup` (polling after broadcast) | Browser (live) | `waitForTransactions` |
   | Shared data: card details (browser memoizes the action response per tab), settings, listing prices (`/market/for_sale_grouped`, dashboard collection value), land market, jackpot, metrics, token prices, PeakMonsters | Server cache | `getCached*` in `spl-cache.ts` / `jackpot-cache.ts` |
@@ -57,7 +58,8 @@ Next.js 16 app for Splinterlands portfolio statistics. Authentication via Hive K
   | Worker (`scripts/`) | Raw server fetch | separate process, no `"use cache"` |
 
   - **Browser (live)** accessors live only in `src/lib/frontend/spl-browser-api.ts`. They count against the visitor's IP. **No server fallback:** a visitor who can't reach SPL from the browser can't play the game either, so failures throw and surface through the caller's error state (tx polling treats a failure as "not yet"). Browser SPL hosts must be in CSP `connect-src` (`next.config.ts`). The browser uses the `splApiConfig` defaults, so a self-hosted custom `SPL_API_BASE_URL` / `SPL_VAPI_BASE_URL` is not seen by the browser.
-  - Never move JWT calls or PeakMonsters (no CORS) to the browser.
+  - **Authenticated browser reads:** data SPL gives any logged-in player goes through `authGet` with the user's own JWT, whichever account it is about. The UI checks `useSplSession()` (`undefined` until hydrated, `null` = no SPL login) and shows `SplSignInPrompt`. A 401 drops the token, so the prompt appears by itself.
+  - Never move calls that need a *monitored account's* JWT, or PeakMonsters (no CORS), to the browser.
   - Move data to the browser by **who shares it**, not by call count. Shared data (card details, settings, prices) costs the server O(1) SPL calls per TTL regardless of visitors — keep it server-cached. Per-account data costs O(accounts) and the server must ship it per visitor — prefer the browser. Polled shared data (grouped market) is the exception: the browser saves a server action per tab per poll.
   - Endpoint paths come from `src/lib/shared/config/spl-endpoints.ts` (`SPL_API`, `SPL_VAPI`, `SPL_PRICES_API`) — never hardcode a path.
   - **Payload builders run in the browser** (`lib/frontend/purchase/payload-builders.ts`, pure logic in `lib/shared`). Their checks are a UX pre-flight: the user signs their own tx, and SPL validates balance, listing state and DEC price (`dec_mismatch_percent` 1.5% absorbs the ≤60 s DEC cache age).

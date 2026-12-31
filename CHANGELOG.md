@@ -9,6 +9,25 @@ Format: `## [vX.Y.Z] - YYYY-MM-DD` followed by categorized entries.
 
 ---
 
+## [v1.41.0] - 2026-12-31
+
+### Added
+
+- Logging in now also logs you in to Splinterlands, with the same Keychain signature.
+
+### Changed
+
+- Buy card dialog: market listings are requested with your Splinterlands login, because Splinterlands is closing them to anonymous requests. Without a login the dialog asks you to sign in. If you were already logged in before this version, sign in once more.
+- Marketplace list/transfer: the items of the account you are logged in with are read directly from Splinterlands instead of through the server. Other monitored accounts work as before.
+- Logging in renews the stored token of that account when you monitor it.
+
+### Fixed
+
+- Jackpot music sections request their data with your Splinterlands login and ask you to sign in without one. They failed since Splinterlands closed `/players/inventory` to anonymous requests.
+- Login: a successful sign-in right after a failed attempt no longer shows the old error.
+
+---
+
 ## [v1.40.3] - 2026-12-17
 
 ### Fixed

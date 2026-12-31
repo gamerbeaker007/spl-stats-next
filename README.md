@@ -16,7 +16,7 @@ Users sign in with their Hive account via the Hive Keychain browser extension:
 1. User enters their Hive username
 2. Keychain signs `username + timestamp` with the posting key
 3. Server validates the signature against the Hive blockchain (posting key lookup via `@hiveio/dhive`)
-4. A short-lived SPL **JWT** (`jwt_token`) is fetched, encrypted with AES-256-GCM (random IV per token) and stored in the database along with its expiry date
+4. The same signature is traded for the user's own short-lived SPL **JWT**, set as the `spl_jwt` cookie (`Secure`, `SameSite=Strict`, readable by the browser) for reads Splinterlands only answers to logged-in players. JWTs of monitored accounts are encrypted with AES-256-GCM and stored in the database instead; they never reach the browser
 5. A signed session cookie (`spl_user_id`) is set — HMAC-signed with `COOKIE_SECRET` to prevent forgery
 
 Only the posting key is used — no active key actions are possible through this app.

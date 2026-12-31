@@ -49,12 +49,14 @@ splBaseClient.defaults.raxConfig = splRetryConfig();
  * @param username - Splinterlands username
  * @param timestamp - Unix timestamp in milliseconds
  * @param signature - Signature from Hive Keychain
+ * @param retry - `false` when a user is waiting: fail within 15 s instead of retrying for minutes
  * @returns Login response with token and JWT
  */
 export async function splLogin(
   username: string,
   timestamp: number,
-  signature: string
+  signature: string,
+  { retry = true }: { retry?: boolean } = {}
 ): Promise<SplLoginResponse> {
   const url = SPL_API.LOGIN;
 
@@ -68,7 +70,12 @@ export async function splLogin(
   try {
     const response = await splBaseClient.post(url, body, {
       maxRedirects: 0,
-      raxConfig: { ...splRetryConfig(), httpMethodsToRetry: ["POST"] },
+      ...(retry ? {} : { timeout: 15_000 }),
+      raxConfig: {
+        ...splRetryConfig(),
+        httpMethodsToRetry: ["POST"],
+        ...(retry ? {} : { retry: 0, noResponseRetries: 0 }),
+      },
     });
 
     if (response.status === 200 && response.data) {

@@ -8,3 +8,6 @@
  * Adjust based on how long Splinterlands JWT tokens are actually valid.
  */
 export const JWT_WARN_DAYS = 2;
+
+/** Cookie with the logged-in user's own SPL JWT, readable by the browser (`spl-session.ts`). */
+export const SPL_JWT_COOKIE = "spl_jwt";

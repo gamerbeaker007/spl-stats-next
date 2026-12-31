@@ -2,7 +2,9 @@
 
 import { DataFreshness } from "@/components/jackpot-prizes/DataFreshness";
 import { MusicCard } from "@/components/jackpot-prizes/MusicCard";
+import SplSignInPrompt from "@/components/shared/SplSignInPrompt";
 import { useAsyncData } from "@/hooks/useAsyncData";
+import { useSplSession } from "@/hooks/useSplSession";
 import { fetchAccountInventory } from "@/lib/frontend/spl-browser-api";
 import type { MusicDisplayItem, MusicItemData } from "@/types/jackpot-prizes/music";
 import type { SplInventoryItem } from "@/types/spl/jackpot";
@@ -46,6 +48,7 @@ function MusicSection({
   loading,
   error,
   checkedAt,
+  needsSignIn,
 }: {
   title: string;
   description: ReactNode;
@@ -53,6 +56,7 @@ function MusicSection({
   loading: boolean;
   error: string | null;
   checkedAt: number | null;
+  needsSignIn: boolean;
 }) {
   return (
     <>
@@ -67,7 +71,9 @@ function MusicSection({
           {description}
         </Typography>
       </Alert>
-      {error ? (
+      {needsSignIn ? (
+        <SplSignInPrompt what="the jackpot music" />
+      ) : error ? (
         <Alert severity="error">{error}</Alert>
       ) : loading ? (
         <Box display="flex" justifyContent="center" p={3}>
@@ -106,8 +112,9 @@ function MusicSection({
 }
 
 export default function JackpotMusicSections() {
+  const session = useSplSession();
   const { data, loading, error, settledAt } = useAsyncData(
-    "jackpot-music-accounts",
+    session ? `jackpot-music-accounts:${session.username}` : null,
     async () => {
       const [chestInventory, frontierInventory] = await Promise.all([
         fetchAccountInventory("$MUSIC_JACKPOT"),
@@ -135,9 +142,10 @@ export default function JackpotMusicSections() {
           </>
         }
         items={chestMusic}
-        loading={loading}
+        loading={loading || session === undefined}
         error={error}
         checkedAt={settledAt}
+        needsSignIn={session === null}
       />
       <MusicSection
         title="Jackpot Music (Frontier)"
@@ -148,9 +156,10 @@ export default function JackpotMusicSections() {
           </>
         }
         items={frontierMusic}
-        loading={loading}
+        loading={loading || session === undefined}
         error={error}
         checkedAt={settledAt}
+        needsSignIn={session === null}
       />
     </>
   );

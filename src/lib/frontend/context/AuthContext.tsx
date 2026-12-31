@@ -2,6 +2,7 @@
 
 import { getAuthStatus, loginAction, logoutAction } from "@/lib/backend/actions/auth-actions";
 import { keychainSignBuffer } from "@/lib/frontend/keychain";
+import { clearSplSession, splSessionChanged } from "@/lib/frontend/spl-session";
 import { clearAllFilterStorage } from "@/lib/shared/card-filter-utils";
 import { createContext, ReactNode, useContext, useEffect, useState } from "react";
 
@@ -14,7 +15,8 @@ interface AuthContextType {
   user: AuthUser | null;
   loading: boolean;
   error: string | null;
-  login: (username: string) => Promise<void>;
+  /** Resolves to false when logged in here but SPL gave no token (`useSplSession` stays null). */
+  login: (username: string) => Promise<boolean>;
   logout: () => Promise<void>;
   clearError: () => void;
   isAuthenticated: boolean;
@@ -89,7 +91,9 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
       }
 
       // Refresh auth status after successful login
+      splSessionChanged();
       await checkAuthStatus();
+      return result.splSession ?? false;
     } catch (err) {
       if (err instanceof Error) {
         setError(err.message);
@@ -112,6 +116,7 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
       console.error("Logout network error:", error);
       setError("Logout network error");
     } finally {
+      clearSplSession();
       setUser(null);
     }
   };

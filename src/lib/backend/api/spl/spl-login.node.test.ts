@@ -94,4 +94,10 @@ describe("SPL login", () => {
     expect(requests).toHaveLength(2);
     expect(requests[1]).toEqual(requests[0]);
   });
+
+  it("fails at once without retries when asked to", async () => {
+    responses.push({ status: 429 }, { status: 200, body: { name: "player", jwt_token: "token" } });
+    await expect(splLogin("player", 123, "signature", { retry: false })).rejects.toThrow();
+    expect(requests).toHaveLength(1);
+  });
 });

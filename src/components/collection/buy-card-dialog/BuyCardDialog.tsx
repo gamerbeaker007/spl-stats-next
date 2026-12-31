@@ -72,6 +72,7 @@ import Image from "next/image";
 import { useEffect, useMemo, useState } from "react";
 import CardDetailsSummary from "./CardDetailsSummary";
 import ManualListingsTabContent from "./ManualListingsTabContent";
+import SplSignInPrompt from "@/components/shared/SplSignInPrompt";
 import TransactionProgressPanel from "@/components/shared/TransactionProgressPanel";
 import TargetLevelTabContent, { type TargetLevelRow } from "./TargetLevelTabContent";
 
@@ -169,7 +170,6 @@ export default function BuyCardDialog({
   onAddToPurchasePlan,
 }: Readonly<BuyCardDialogProps>) {
   const { cardDetailId, name, edition, rarity, tier, role, cardStats } = card;
-  const { rows, loading, error, fetchRows } = useMarketListings();
   const {
     items: cartItems,
     removeItem,
@@ -183,6 +183,10 @@ export default function BuyCardDialog({
   const [targetBracket, setTargetBracket] = useState<League | "">(initialTargetBracket || "");
   const [selectedAccount, setSelectedAccount] = useState(account.toLowerCase());
   const [selectedFoil, setSelectedFoil] = useState<CardFoil>(initialFoilSelection);
+  const { rows, loading, error, needsSignIn } = useMarketListings(
+    open ? { cardDetailId, edition, foil: selectedFoil, type: "buy" } : null,
+    collectionRefreshVersion
+  );
   const [levelFilter, setLevelFilter] = useState<number | "all">("all");
   const [pageSize, setPageSize] = useState<(typeof PAGE_OPTIONS)[number]>(20);
   const [page, setPage] = useState(1);
@@ -350,16 +354,6 @@ export default function BuyCardDialog({
       active = false;
     };
   }, [cardDetailId, edition, open, selectedAccount, selectedFoil, collectionRefreshVersion]);
-
-  useEffect(() => {
-    if (!open) return;
-    fetchRows({
-      cardDetailId,
-      edition,
-      foil: selectedFoil,
-      type: "buy",
-    });
-  }, [cardDetailId, edition, fetchRows, open, selectedFoil, collectionRefreshVersion]);
 
   // Reset the manual-listing selection and paging whenever the filters change
   // ("adjust state during render" instead of an effect).
@@ -894,6 +888,7 @@ export default function BuyCardDialog({
             </Stack>
           </Box>
 
+          {needsSignIn && <SplSignInPrompt what="the market listings" />}
           {(error || contextError) && <Alert severity="error">{error ?? contextError}</Alert>}
 
           {activeMode === "target-level" ? (

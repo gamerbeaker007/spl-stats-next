@@ -3,7 +3,13 @@
 import { revalidateTagsAction } from "@/lib/backend/actions/cache-actions";
 import { splLogin } from "@/lib/backend/api/spl/spl-api";
 import { verifySplJwt } from "@/lib/backend/api/spl/spl-authenticated-api";
-import { deleteUserCookie, getSessionIdFromCookie, setUserCookie } from "@/lib/backend/auth/cookie";
+import {
+  deleteSplJwtCookie,
+  deleteUserCookie,
+  getSessionIdFromCookie,
+  setSplJwtCookie,
+  setUserCookie,
+} from "@/lib/backend/auth/cookie";
 import { decryptToken, encryptToken } from "@/lib/backend/auth/encryption";
 import { verifyHiveSignature } from "@/lib/backend/auth/hive-verify";
 import {
@@ -46,6 +52,8 @@ import { getUserById, upsertUser } from "@/lib/backend/db/users";
 import logger from "@/lib/backend/log/logger.server";
 import { rethrowFrameworkErrors } from "@/lib/backend/next-errors";
 import { JWT_WARN_DAYS } from "@/lib/shared/token-constants";
+import { getTokenExpiryState } from "@/lib/shared/token-utils";
+import type { SplLoginResponse } from "@/types/spl/auth";
 
 function errorMessage(err: unknown): string {
   return err instanceof Error ? err.message : "Unknown error";
@@ -61,6 +69,68 @@ async function getValidatedUserId(): Promise<string | null> {
   const session = await getValidSession(sessionId);
   if (!session) return null;
   return session.userId;
+}
+
+// ─── SPL tokens ──────────────────────────────────────────────────────────────
+
+function jwtExpiry(login: SplLoginResponse): Date | null {
+  return login.jwt_expiration_dt ? new Date(login.jwt_expiration_dt) : null;
+}
+
+/** Stores the account's JWT, encrypted, for the worker and the server-side reads. */
+function storeSplToken(username: string, login: SplLoginResponse) {
+  const { encryptedValue, iv, authTag } = encryptToken(login.jwt_token);
+  return upsertSplAccount(username, encryptedValue, iv, authTag, jwtExpiry(login));
+}
+
+/** Makes the worker and the dashboard pick up a token that replaces an unusable one. */
+async function resetAfterReAuth(username: string) {
+  await resetSyncStatesOnReAuth(username);
+  // Clear the worker sync timestamp so this account is picked up immediately
+  // in the next worker queue check.
+  await resetSplAccountWorkerSync(username);
+  // Expire this account's cached dashboard reads — otherwise the fresh token
+  // still serves entries fetched while the old one was dead and the re-auth
+  // looks like it did nothing.
+  await revalidateTagsAction([{ type: "dashboard-account", usernames: [username] }]);
+}
+
+/**
+ * Trades the login signature for the user's own SPL JWT and puts it in the
+ * browser-readable cookie. Returns false when SPL gave none: the login to this
+ * site still counts then, only SPL reads that need a token are unavailable.
+ */
+async function startSplSession(
+  username: string,
+  timestamp: number,
+  signature: string
+): Promise<boolean> {
+  try {
+    const login = await splLogin(username, timestamp, signature, { retry: false });
+    // SPL resolves identity from the signing key (shared posting keys), so the
+    // token can belong to another account.
+    if (!login.jwt_token || login.name.toLowerCase() !== username) {
+      throw new Error(`no JWT for this account (got '${login.name}')`);
+    }
+
+    // A new login may end the previous token, so keep a stored one current.
+    const stored = await findSplAccountByUsername(username);
+    if (stored) {
+      await storeSplToken(username, login);
+      const wasUnusable =
+        stored.tokenStatus === "invalid" || getTokenExpiryState(stored.jwtExpiresAt) === "expired";
+      if (wasUnusable) await resetAfterReAuth(username);
+    }
+
+    await setSplJwtCookie(login.jwt_token, jwtExpiry(login));
+    return true;
+  } catch (error) {
+    rethrowFrameworkErrors(error);
+    logger.warn(`SPL login failed for ${username}: ${errorMessage(error)}`);
+    // Never leave a previous user's token behind.
+    await deleteSplJwtCookie();
+    return false;
+  }
 }
 
 // ─── Auth status ─────────────────────────────────────────────────────────────
@@ -100,8 +170,10 @@ export async function loginAction(username: string, timestamp: number, signature
     const session = await createSession(user.id);
     await setUserCookie(session.id);
 
-    logger.info(`User ${username} logged in successfully (Hive-only auth)`);
-    return { success: true, username: user.username };
+    const splSession = await startSplSession(username.toLowerCase(), timestamp, signature);
+
+    logger.info(`User ${username} logged in successfully (SPL token: ${splSession})`);
+    return { success: true, username: user.username, splSession };
   } catch (error) {
     rethrowFrameworkErrors(error);
     logger.error(`loginAction error: ${error}`);
@@ -116,6 +188,7 @@ export async function logoutAction() {
     const sessionId = await getSessionIdFromCookie();
     if (sessionId) await deleteSession(sessionId);
     await deleteUserCookie();
+    await deleteSplJwtCookie();
     return { success: true };
   } catch (error) {
     rethrowFrameworkErrors(error);
@@ -203,18 +276,18 @@ export async function addMonitoredAccountWithKeychain(
       };
     }
 
-    const jwtExpiresAt = splResponse.jwt_expiration_dt
-      ? new Date(splResponse.jwt_expiration_dt)
-      : null;
-    const { encryptedValue, iv, authTag } = encryptToken(splResponse.jwt_token);
-
-    // Upsert SplAccount in case another user raced in since the check above.
-    const splAccount = await upsertSplAccount(lc, encryptedValue, iv, authTag, jwtExpiresAt);
+    // Upserts, in case another user raced in since the check above.
+    const splAccount = await storeSplToken(lc, splResponse);
 
     const link = await upsertMonitoredAccount(userId, splAccount.id, lc);
 
     logger.info(`Monitored account '${lc}' added for user ${userId}`);
-    return { success: true, accountId: link.id, username: lc, jwtExpiresAt };
+    return {
+      success: true,
+      accountId: link.id,
+      username: lc,
+      jwtExpiresAt: jwtExpiry(splResponse),
+    };
   } catch (error) {
     rethrowFrameworkErrors(error);
     logger.error(`addMonitoredAccountWithKeychain error: ${error}`);
@@ -297,19 +370,9 @@ export async function reAuthMonitoredAccount(
       };
     }
 
-    const jwtExpiresAt = splResponse.jwt_expiration_dt
-      ? new Date(splResponse.jwt_expiration_dt)
-      : null;
-    const { encryptedValue, iv, authTag } = encryptToken(splResponse.jwt_token);
-    await upsertSplAccount(lc, encryptedValue, iv, authTag, jwtExpiresAt);
-    await resetSyncStatesOnReAuth(lc);
-    // Clear the worker sync timestamp so this account is picked up immediately
-    // in the next worker queue check.
-    await resetSplAccountWorkerSync(lc);
-    // Expire this account's cached dashboard reads — otherwise the fresh token
-    // still serves entries fetched while the old one was dead and the re-auth
-    // looks like it did nothing.
-    await revalidateTagsAction([{ type: "dashboard-account", usernames: [lc] }]);
+    const jwtExpiresAt = jwtExpiry(splResponse);
+    await storeSplToken(lc, splResponse);
+    await resetAfterReAuth(lc);
 
     logger.info(`JWT refreshed for '${lc}', expires ${jwtExpiresAt?.toISOString() ?? "unknown"}`);
     return { success: true, username: lc, jwtExpiresAt };

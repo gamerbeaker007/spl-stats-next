@@ -1,34 +1,31 @@
 "use client";
 
+import { useAsyncData } from "@/hooks/useAsyncData";
+import { useSplSession } from "@/hooks/useSplSession";
 import { type MarketListingRow, fetchMarketListingRows } from "@/lib/frontend/spl-browser-api";
 import type { FetchMarketListingsByCardParams } from "@/types/purchase/purchase-plan";
-import { useCallback, useState } from "react";
 
-export function useMarketListings() {
-  const [rows, setRows] = useState<MarketListingRow[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+const NO_ROWS: MarketListingRow[] = [];
 
-  const fetchRows = useCallback(async (params: FetchMarketListingsByCardParams) => {
-    setLoading(true);
-    setError(null);
-    try {
-      const next = await fetchMarketListingRows(params);
-      setRows(next);
-      return next;
-    } catch (err) {
-      const message = err instanceof Error ? err.message : "Failed to load market listings";
-      setError(message);
-      throw err;
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
+/**
+ * Live listings of one card (`null` = nothing to load); a new `refreshVersion`
+ * reloads. SPL only returns them to a logged-in player: `needsSignIn` is true
+ * while this browser has no SPL login, and signing in loads them.
+ */
+export function useMarketListings(
+  params: FetchMarketListingsByCardParams | null,
+  refreshVersion: number
+) {
+  const session = useSplSession();
+  const { data, loading, error } = useAsyncData(
+    params && session ? JSON.stringify([params, refreshVersion, session.username]) : null,
+    () => fetchMarketListingRows(params!),
+    { errorMessage: "Failed to load market listings" }
+  );
   return {
-    rows,
+    rows: data ?? NO_ROWS,
     loading,
     error,
-    fetchRows,
+    needsSignIn: params !== null && session === null,
   };
 }
